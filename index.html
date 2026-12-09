@@ -1149,6 +1149,9 @@
           <span class="status-dot"></span>
           <span id="onlineStatusText">ออนไลน์ • บันทึกในเครื่องพร้อมซิงค์</span>
         </div>
+        <button type="button" id="btnManualSync" class="btn-room-code" style="padding:7px 11px;" onclick="manualSyncNow()" title="ดึงและซิงค์ข้อมูลล่าสุดระหว่างเครื่อง">
+          🔄 ซิงค์
+        </button>
         <button type="button" class="btn-room-code" onclick="openSyncModal()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
@@ -2097,6 +2100,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             updatedAt: new Date().toISOString(),
+            standardServices: appState.standardServices,
             appointments: appState.appointments,
             medications: appState.medications,
             bills: appState.bills,
@@ -2104,6 +2108,7 @@
           })
         });
         if (res.ok) {
+          appState.syncConfig.lastCloudUpdatedAt = new Date().toISOString();
           appState.syncConfig.pendingSyncCount = 0;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           updateNetworkUI();
@@ -2111,6 +2116,69 @@
       } catch (err) {
         console.warn('Cloud sync deferred:', err);
       }
+    }
+
+    let isPullingCloud = false;
+    async function pullFromCloudSync(silent = true) {
+      const baseUrl = (appState.syncConfig.firebaseUrl || '').trim().replace(/\/$/, '');
+      const room = (appState.syncConfig.roomCode || 'RAKCHAI-01').trim();
+      if (!baseUrl || !navigator.onLine || isPullingCloud) return;
+      if ((appState.syncConfig.pendingSyncCount || 0) > 0) {
+        await pushToCloudSync();
+        return;
+      }
+
+      isPullingCloud = true;
+      try {
+        const res = await fetch(`${baseUrl}/clinics/${encodeURIComponent(room)}.json?t=${Date.now()}`);
+        if (!res.ok) return;
+        const cloudData = await res.json();
+        if (!cloudData) {
+          // Initialize cloud room if empty
+          await pushToCloudSync();
+          if (!silent) showToast('ส่งข้อมูลขึ้นห้องคลินิกบนคลาวด์ครั้งแรกเรียบร้อยแล้ว');
+          return;
+        }
+
+        const localStamp = appState.syncConfig.lastCloudUpdatedAt || '';
+        const cloudStamp = cloudData.updatedAt || '';
+
+        if (!silent || (cloudStamp && cloudStamp !== localStamp)) {
+          if (Array.isArray(cloudData.standardServices)) appState.standardServices = cloudData.standardServices;
+          if (Array.isArray(cloudData.appointments)) appState.appointments = cloudData.appointments;
+          if (Array.isArray(cloudData.medications)) appState.medications = cloudData.medications;
+          if (Array.isArray(cloudData.bills)) appState.bills = cloudData.bills;
+          if (cloudData.cashDrawerByDate) appState.cashDrawerByDate = cloudData.cashDrawerByDate;
+          appState.syncConfig.lastCloudUpdatedAt = cloudStamp || new Date().toISOString();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+          // Avoid overwriting active inputs while user is typing
+          const activeTag = document.activeElement ? document.activeElement.tagName : '';
+          if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || !silent) {
+            renderAll();
+          }
+          if (!silent) {
+            showToast('ซิงค์ข้อมูลล่าสุดระหว่าง iPad และมือถือเรียบร้อยแล้ว!');
+          }
+        } else if (!silent) {
+          showToast('ข้อมูลทั้ง 2 เครื่องเป็นเวอร์ชันล่าสุดตรงกันแล้ว');
+        }
+      } catch (err) {
+        if (!silent) showToast('ไม่สามารถเชื่อมต่อ Firebase ได้ กรุณาตรวจสอบลิงก์ URL และ Rules');
+      } finally {
+        isPullingCloud = false;
+      }
+    }
+
+    async function manualSyncNow() {
+      const baseUrl = (appState.syncConfig.firebaseUrl || '').trim();
+      if (!baseUrl) {
+        openSyncModal();
+        showToast('กรุณาวางลิงก์ Firebase URL ทั้ง 2 เครื่องก่อนเริ่มซิงค์');
+        return;
+      }
+      showToast('กำลังซิงค์ข้อมูล...');
+      await pullFromCloudSync(false);
     }
 
     window.addEventListener('online', () => {
@@ -2144,6 +2212,9 @@
       persistState(false);
       closeModal('syncModal');
       showToast(`บันทึกรหัสห้องคลินิก "${code}" เรียบร้อย`);
+      if (url) {
+        pullFromCloudSync(false);
+      }
     }
 
     function resetDemoData() {
@@ -2151,11 +2222,11 @@
       persistState(false);
       closeModal('syncModal');
       renderAll();
-      showToast('รีเซ็ตข้อมูลตัวอย่างเริ่มต้นเรียบร้อยแล้ว');
+      showToast('โหลดข้อมูลตัวอย่างใหม่เรียบร้อยแล้ว');
     }
 
     // ========================================================================
-    // 3. TAB NAVIGATION & MODALS
+    // 3. NAVIGATION & MODAL HELPERS
     // ========================================================================
     function switchTab(tabName) {
       document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -2172,11 +2243,12 @@
     }
 
     function closeModal(modalId) {
-      document.getElementById(modalId).classList.remove('open');
+      const el = document.getElementById(modalId);
+      if (el) el.classList.remove('open');
     }
 
     // ========================================================================
-    // 4. TAB 1: CALENDAR & PATIENT APPOINTMENTS
+    // 4. TAB 1: CALENDAR & APPOINTMENTS (MONTH & DAY TIME SLOTS)
     // ========================================================================
     function setCalendarMode(mode) {
       calendarMode = mode;
@@ -2188,14 +2260,19 @@
     function navigateCalendar(delta) {
       if (calendarMode === 'month') {
         calMonth += delta;
-        if (calMonth < 0) { calMonth = 11; calYear--; }
-        if (calMonth > 11) { calMonth = 0; calYear++; }
+        if (calMonth < 0) {
+          calMonth = 11;
+          calYear -= 1;
+        } else if (calMonth > 11) {
+          calMonth = 0;
+          calYear += 1;
+        }
       } else {
-        const parts = selectedDayDate.split('-').map(Number);
-        const d = new Date(parts[0], parts[1] - 1, parts[2] + delta);
-        selectedDayDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        calYear = d.getFullYear();
-        calMonth = d.getMonth();
+        const parts = (selectedDayDate || getTodayStr()).split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2] + delta);
+        selectedDayDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        calYear = dt.getFullYear();
+        calMonth = dt.getMonth();
       }
       renderCalendar();
     }
@@ -2209,303 +2286,131 @@
     }
 
     function renderCalendar() {
-      const search = (document.getElementById('aptSearchInput').value || '').trim().toLowerCase();
       const heading = document.getElementById('calendarHeading');
       const monthContainer = document.getElementById('monthCalendarContainer');
       const dayContainer = document.getElementById('daySlotsContainer');
+      const query = (document.getElementById('aptSearchInput')?.value || '').trim().toLowerCase();
 
-      const filteredApts = appState.appointments.filter(a => {
-        if (!search) return true;
-        return (a.name || '').toLowerCase().includes(search) || (a.phone || '').includes(search);
+      const filteredApts = (appState.appointments || []).filter(a => {
+        if (!query) return true;
+        return (a.name || '').toLowerCase().includes(query) ||
+               (a.phone || '').toLowerCase().includes(query) ||
+               (a.symptom || '').toLowerCase().includes(query);
       });
 
       if (calendarMode === 'month') {
+        heading.textContent = `${THAI_MONTHS[calMonth]} ${calYear + 543}`;
         monthContainer.style.display = 'block';
         dayContainer.style.display = 'none';
-        heading.textContent = `${THAI_MONTHS[calMonth]} ${calYear + 543}`;
-
-        const firstDay = new Date(calYear, calMonth, 1).getDay();
-        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-        const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
-        const todayStr = getTodayStr();
-
-        const weekdays = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-        let html = '<div class="calendar-grid">';
-        weekdays.forEach((w, idx) => {
-          html += `<div class="cal-weekday ${idx === 0 ? 'sun' : ''}">${w}</div>`;
-        });
-
-        const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
-        for (let i = 0; i < totalCells; i++) {
-          let cellYear = calYear;
-          let cellMonth = calMonth;
-          let dayNum = 0;
-          let isOther = false;
-
-          if (i < firstDay) {
-            isOther = true;
-            dayNum = prevMonthDays - firstDay + i + 1;
-            cellMonth = calMonth - 1;
-            if (cellMonth < 0) { cellMonth = 11; cellYear--; }
-          } else if (i >= firstDay + daysInMonth) {
-            isOther = true;
-            dayNum = i - (firstDay + daysInMonth) + 1;
-            cellMonth = calMonth + 1;
-            if (cellMonth > 11) { cellMonth = 0; cellYear++; }
-          } else {
-            dayNum = i - firstDay + 1;
-          }
-
-          const dateStr = `${cellYear}-${String(cellMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-          const dayApts = filteredApts
-            .filter(a => a.date === dateStr)
-            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-
-          const isToday = dateStr === todayStr;
-          html += `<div class="cal-cell ${isOther ? 'other-month' : ''} ${isToday ? 'today' : ''}" onclick="openAptFormModal('${dateStr}', '10:00')">`;
-          html += `<div class="cal-day-num"><span>${dayNum}</span>${dayApts.length ? `<span style="font-size:11px; color:var(--primary-dark);">${dayApts.length} คิว</span>` : ''}</div>`;
-
-          dayApts.forEach(apt => {
-            html += `<button type="button" class="apt-chip ${apt.status}" onclick="event.stopPropagation(); openAptDetailModal('${apt.id}')">${apt.time} ${escapeHtml(apt.name)}</button>`;
-          });
-          html += '</div>';
-        }
-        html += '</div>';
-        monthContainer.innerHTML = html;
+        renderMonthGrid(monthContainer, filteredApts);
       } else {
+        const parts = (selectedDayDate || getTodayStr()).split('-').map(Number);
+        heading.textContent = `${parts[2]} ${THAI_MONTHS[parts[1] - 1]} ${parts[0] + 543}`;
         monthContainer.style.display = 'none';
         dayContainer.style.display = 'block';
-        const [sy, sm, sd] = selectedDayDate.split('-').map(Number);
-        heading.textContent = `${sd} ${THAI_MONTHS[sm - 1]} ${sy + 543}`;
-
-        const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
-        let html = '<div class="day-slots-list">';
-        hours.forEach(hr => {
-          const hrPrefix = hr.slice(0, 2);
-          const slotApts = filteredApts
-            .filter(a => a.date === selectedDayDate && (a.time || '').startsWith(hrPrefix))
-            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-
-          html += `<div class="time-slot-row">`;
-          html += `<div class="slot-hour">${hr}</div>`;
-          html += `<div class="slot-content" onclick="openAptFormModal('${selectedDayDate}', '${hr}')">`;
-          if (slotApts.length === 0) {
-            html += `<span class="slot-empty-hint">+ แตะเพื่อจองคิวช่วง ${hr} น.</span>`;
-          } else {
-            slotApts.forEach(apt => {
-              const statusLabel = apt.status === 'completed' ? 'ตรวจเสร็จแล้ว' : apt.status === 'in-progress' ? 'กำลังตรวจ' : 'รอตรวจ';
-              html += `
-                <div class="slot-apt-card ${apt.status}" onclick="event.stopPropagation(); openAptDetailModal('${apt.id}')">
-                  <div>
-                    <div style="font-weight:800; font-size:14.5px;">${apt.time} น. — ${escapeHtml(apt.name)}</div>
-                    <div style="font-size:12.5px; color:var(--text-sub);">${escapeHtml(apt.symptom)}</div>
-                  </div>
-                  <span class="badge ${apt.status === 'completed' ? 'badge-ok' : apt.status === 'in-progress' ? 'badge-info' : 'badge-warn'}">${statusLabel}</span>
-                </div>
-              `;
-            });
-          }
-          html += `</div></div>`;
-        });
-        html += '</div>';
-        dayContainer.innerHTML = html;
+        renderDaySlots(dayContainer, filteredApts);
       }
     }
 
-    function openAptFormModal(dateStr = getTodayStr(), timeStr = '10:00', editId = null) {
-      document.getElementById('aptIdInput').value = editId || '';
-      document.getElementById('aptFormModalTitle').textContent = editId ? 'แก้ไขข้อมูลนัดหมายคนไข้' : 'ลงคิวนัดหมายใหม่';
+    function renderMonthGrid(container, filteredApts) {
+      const weekdays = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+      const todayStr = getTodayStr();
 
-      if (editId) {
-        const apt = appState.appointments.find(a => a.id === editId);
-        if (apt) {
-          document.getElementById('aptDateInput').value = apt.date;
-          document.getElementById('aptTimeInput').value = apt.time;
-          document.getElementById('aptNameInput').value = apt.name;
-          document.getElementById('aptPhoneInput').value = apt.phone || '';
-          document.getElementById('aptAgeInput').value = apt.age || '';
-          document.getElementById('aptLmpInput').value = apt.lmp || '';
-          document.getElementById('aptAllergyInput').value = apt.allergy || '';
-          document.getElementById('aptDiseaseInput').value = apt.disease || '';
-          document.getElementById('aptSymptomInput').value = apt.symptom || '';
-          document.getElementById('aptStatusInput').value = apt.status || 'waiting';
+      let html = '<div class="calendar-grid">';
+      weekdays.forEach((w, idx) => {
+        html += `<div class="cal-weekday ${idx === 0 ? 'sun' : ''}">${w}</div>`;
+      });
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      for (let i = 0; i < totalCells; i++) {
+        let cellYear = calYear;
+        let cellMonth = calMonth;
+        let dayNum = 0;
+        let isOther = false;
+
+        if (i < firstDay) {
+          isOther = true;
+          dayNum = prevMonthDays - firstDay + i + 1;
+          cellMonth = calMonth - 1;
+          if (cellMonth < 0) { cellMonth = 11; cellYear -= 1; }
+        } else if (i >= firstDay + daysInMonth) {
+          isOther = true;
+          dayNum = i - (firstDay + daysInMonth) + 1;
+          cellMonth = calMonth + 1;
+          if (cellMonth > 11) { cellMonth = 0; cellYear += 1; }
+        } else {
+          dayNum = i - firstDay + 1;
         }
-      } else {
-        document.getElementById('aptDateInput').value = dateStr;
-        document.getElementById('aptTimeInput').value = timeStr;
-        document.getElementById('aptNameInput').value = '';
-        document.getElementById('aptPhoneInput').value = '';
-        document.getElementById('aptAgeInput').value = '';
-        document.getElementById('aptLmpInput').value = '';
-        document.getElementById('aptAllergyInput').value = 'ไม่มีประวัติแพ้ยา';
-        document.getElementById('aptDiseaseInput').value = 'ไม่มี';
-        document.getElementById('aptSymptomInput').value = '';
-        document.getElementById('aptStatusInput').value = 'waiting';
+
+        const dateStr = `${cellYear}-${String(cellMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        const dayApts = filteredApts
+          .filter(a => a.date === dateStr)
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+        html += `
+          <div class="cal-cell ${isOther ? 'other-month' : ''} ${dateStr === todayStr ? 'today' : ''}"
+               onclick="selectedDayDate='${dateStr}'; openAptFormModal('${dateStr}', '10:00')">
+            <div class="cal-day-num">
+              <span>${dayNum}</span>
+              ${dayApts.length > 0 ? `<span style="font-size:11px; color:var(--primary-dark);">${dayApts.length} คิว</span>` : ''}
+            </div>
+            ${dayApts.map(a => `
+              <button type="button" class="apt-chip ${escapeAttr(a.status || 'waiting')}"
+                      onclick="event.stopPropagation(); openAptDetailModal('${escapeAttr(a.id)}')">
+                ${escapeHtml(a.time || '')} ${escapeHtml(a.name || '')}
+              </button>
+            `).join('')}
+          </div>
+        `;
       }
 
-      document.getElementById('aptFormModal').classList.add('open');
+      html += '</div>';
+      container.innerHTML = html;
     }
 
-    function saveAppointment(e) {
-      e.preventDefault();
-      const editId = document.getElementById('aptIdInput').value;
-      const record = {
-        id: editId || 'apt-' + Date.now(),
-        date: document.getElementById('aptDateInput').value,
-        time: document.getElementById('aptTimeInput').value,
-        name: document.getElementById('aptNameInput').value.trim(),
-        phone: document.getElementById('aptPhoneInput').value.trim(),
-        age: document.getElementById('aptAgeInput').value.trim(),
-        lmp: document.getElementById('aptLmpInput').value,
-        allergy: document.getElementById('aptAllergyInput').value.trim() || 'ไม่มี',
-        disease: document.getElementById('aptDiseaseInput').value.trim() || 'ไม่มี',
-        symptom: document.getElementById('aptSymptomInput').value.trim(),
-        status: document.getElementById('aptStatusInput').value
-      };
+    function renderDaySlots(container, filteredApts) {
+      const dateStr = selectedDayDate || getTodayStr();
+      const dayApts = filteredApts
+        .filter(a => a.date === dateStr)
+        .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
-      if (editId) {
-        const idx = appState.appointments.findIndex(a => a.id === editId);
-        if (idx > -1) appState.appointments[idx] = record;
-      } else {
-        appState.appointments.push(record);
-      }
+      const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+      let html = '<div class="day-slots-list">';
 
-      persistState(true);
-      closeModal('aptFormModal');
-      renderCalendar();
-      showToast(editId ? 'อัปเดตข้อมูลนัดหมายเรียบร้อย' : 'บันทึกคิวนัดหมายใหม่เรียบร้อย');
+      hours.forEach(hr => {
+        const hrPrefix = hr.slice(0, 2);
+        const slotApts = dayApts.filter(a => (a.time || '').startsWith(hrPrefix));
+
+        html += `
+          <div class="time-slot-row">
+            <div class="slot-hour">${hr}</div>
+            <div class="slot-content" onclick="openAptFormModal('${dateStr}', '${hr}')">
+              ${slotApts.length === 0
+                ? `<span class="slot-empty-hint">+ แตะเพื่อจองคิวเวลา ${hr} น.</span>`
+                : slotApts.map(a => `
+                    <div class="slot-apt-card ${escapeAttr(a.status || 'waiting')}" onclick="event.stopPropagation(); openAptDetailModal('${escapeAttr(a.id)}')">
+                      <div>
+                        <div style="font-weight:800; font-size:14px;">${escapeHtml(a.time)} น. — ${escapeHtml(a.name)}</div>
+                        <div style="font-size:12.5px; color:var(--text-sub);">${escapeHtml(a.symptom || 'ตรวจตามนัด')}</div>
+                      </div>
+                      <span class="badge ${a.status === 'completed' ? 'badge-ok' : a.status === 'in-progress' ? 'badge-info' : 'badge-warn'}">
+                        ${a.status === 'completed' ? 'ตรวจเสร็จแล้ว' : a.status === 'in-progress' ? 'กำลังตรวจ' : 'รอตรวจ'}
+                      </span>
+                    </div>
+                  `).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      html += '</div>';
+      container.innerHTML = html;
     }
 
-    function openAptDetailModal(aptId) {
-      const apt = appState.appointments.find(a => a.id === aptId);
-      if (!apt) return;
-
-      document.getElementById('detailPatientName').textContent = apt.name;
-      const content = document.getElementById('aptDetailContent');
-      content.innerHTML = `
-        <div class="detail-box">
-          <div>
-            <div class="detail-item-label">วัน-เวลานัดตรวจ</div>
-            <div class="detail-item-val">${apt.date} เวลา ${apt.time} น.</div>
-          </div>
-          <div>
-            <div class="detail-item-label">เบอร์โทรศัพท์</div>
-            <div class="detail-item-val">${escapeHtml(apt.phone || '-')}</div>
-          </div>
-          <div>
-            <div class="detail-item-label">อายุคนไข้</div>
-            <div class="detail-item-val">${apt.age ? apt.age + ' ปี' : '-'}</div>
-          </div>
-          <div>
-            <div class="detail-item-label">ประจำเดือนครั้งสุดท้าย (LMP)</div>
-            <div class="detail-item-val">${apt.lmp || '-'}</div>
-          </div>
-          <div>
-            <div class="detail-item-label">ประวัติแพ้ยา</div>
-            <div class="detail-item-val" style="color:${apt.allergy && !apt.allergy.includes('ไม่มี') ? 'var(--accent)' : 'inherit'};">${escapeHtml(apt.allergy || 'ไม่มี')}</div>
-          </div>
-          <div>
-            <div class="detail-item-label">โรคประจำตัว</div>
-            <div class="detail-item-val">${escapeHtml(apt.disease || 'ไม่มี')}</div>
-          </div>
-          <div style="grid-column: 1 / -1;">
-            <div class="detail-item-label">อาการเบื้องต้น / รายการตรวจ</div>
-            <div class="detail-item-val">${escapeHtml(apt.symptom || '-')}</div>
-          </div>
-        </div>
-
-        <div style="margin-bottom:14px;">
-          <div class="form-label" style="margin-bottom:6px;">เปลี่ยนสถานะการตรวจด่วน:</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm ${apt.status === 'waiting' ? 'btn-primary' : 'btn-outline'}" onclick="updateAptStatus('${apt.id}', 'waiting')">รอตรวจ</button>
-            <button type="button" class="btn btn-sm ${apt.status === 'in-progress' ? 'btn-primary' : 'btn-outline'}" onclick="updateAptStatus('${apt.id}', 'in-progress')">กำลังตรวจ</button>
-            <button type="button" class="btn btn-sm ${apt.status === 'completed' ? 'btn-primary' : 'btn-outline'}" onclick="updateAptStatus('${apt.id}', 'completed')">ตรวจเสร็จแล้ว</button>
-          </div>
-        </div>
-
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding-top:12px; border-top:1px solid var(--border);">
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('aptDetailModal'); openAptFormModal(null, null, '${apt.id}')">แก้ไข</button>
-            <button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteAppointment('${apt.id}')">ลบคิว</button>
-          </div>
-          <button type="button" class="btn btn-accent" onclick="sendPatientToBilling('${apt.id}')">
-            💳 ส่งไปคิดค่าบริการ
-          </button>
-        </div>
-      `;
-
-      document.getElementById('aptDetailModal').classList.add('open');
-    }
-
-    function updateAptStatus(aptId, status) {
-      const apt = appState.appointments.find(a => a.id === aptId);
-      if (!apt) return;
-      apt.status = status;
-      persistState(true);
-      openAptDetailModal(aptId);
-      renderCalendar();
-      showToast('อัปเดตสถานะการตรวจแล้ว');
-    }
-
-    function deleteAppointment(aptId) {
-      appState.appointments = appState.appointments.filter(a => a.id !== aptId);
-      persistState(true);
-      closeModal('aptDetailModal');
-      renderCalendar();
-      showToast('ลบรายการนัดหมายเรียบร้อย');
-    }
-
-    function sendPatientToBilling(aptId) {
-      const apt = appState.appointments.find(a => a.id === aptId);
-      if (!apt) return;
-      closeModal('aptDetailModal');
-      switchTab('billing');
-      linkedAptIdForBill = apt.id;
-      document.getElementById('billPatientName').value = apt.name;
-      document.getElementById('billQueueSelect').value = apt.id;
-      if (billCart.length === 0) {
-        addItemToCart({ name: 'ค่าตรวจและปรึกษาแพทย์ (DF)', price: 300, cost: 0, type: 'service' });
-      }
-      showToast(`ส่งข้อมูล "${apt.name}" ไปหน้าคิดค่าบริการแล้ว`);
-    }
-
-    // ========================================================================
-    // 5. TAB 2: BILLING & POS
-    // ========================================================================
-    function toggleEditStandardServices() {
-      isEditingStandardServices = !isEditingStandardServices;
-      const btn = document.getElementById('toggleEditServicesBtn');
-      if (btn) {
-        btn.textContent = isEditingStandardServices ? '✓ เสร็จสิ้นการแก้ไข' : '✏️ แก้ไขรายการ / ราคา';
-        btn.classList.toggle('btn-primary', isEditingStandardServices);
-        btn.classList.toggle('btn-outline', !isEditingStandardServices);
-      }
-      renderStandardServices();
-    }
-
-    function updateStandardServiceField(srvId, field, value) {
-      const srv = (appState.standardServices || []).find(s => s.id === srvId);
-      if (!srv) return;
-      if (field === 'name') {
-        srv.name = value.trim() || srv.name;
-      } else if (field === 'price') {
-        srv.price = Math.max(0, Number(value) || 0);
-      }
-      persistState(true);
-      showToast('บันทึกการแก้ไขค่าบริการมาตรฐานแล้ว');
-    }
-
-    function deleteStandardService(srvId) {
-      appState.standardServices = (appState.standardServices || []).filter(s => s.id !== srvId);
-      persistState(true);
-      renderStandardServices();
-      showToast('ลบรายการค่าบริการมาตรฐานแล้ว');
-    }
-
-    function saveNewStandardService() {
-      const nameEl = document.getElementById('customFeeName');
-      const priceEl = document.getElementById('customFeePrice');
-      const name = nameEl.value.trim();
+    function openAptFormModal(dateStr, timeStr, editId = null) {
       const price = Math.max(0, Number(priceEl.value) || 0);
       if (!name) {
         showToast('กรุณากรอกชื่อค่าบริการก่อนบันทึก');
@@ -3892,6 +3797,14 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       renderAll();
+      if (appState.syncConfig.firebaseUrl) {
+        pullFromCloudSync(true);
+      }
+      setInterval(() => {
+        if (navigator.onLine && appState.syncConfig.firebaseUrl) {
+          pullFromCloudSync(true);
+        }
+      }, 5000);
     });
   </script>
 </body>
