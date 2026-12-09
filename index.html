@@ -1694,10 +1694,14 @@
         <input type="url" id="syncFirebaseUrlInput" class="form-control" placeholder="https://your-clinic-default-rtdb.asia-southeast1.firebasedatabase.app" />
       </div>
 
+      <div id="syncDiagnosticBox" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:var(--text-sub); line-height:1.5;">
+        สถานะการซิงค์: <strong id="syncDiagnosticStatus">ยังไม่ได้ทดสอบการเชื่อมต่อ</strong>
+      </div>
+
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="testFirebaseConnection()">🧪 ทดสอบเชื่อมต่อ Firebase</button>
           <button type="button" class="btn btn-danger-soft btn-sm" onclick="closeModal('syncModal'); openClearDataModal('sample')">🧹 ล้างข้อมูลตัวอย่าง</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="resetDemoData()">โหลดข้อมูลตัวอย่างใหม่</button>
         </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn btn-outline" onclick="closeModal('syncModal')">ปิด</button>
@@ -2076,30 +2080,49 @@
       const pill = document.getElementById('onlineStatusPill');
       const text = document.getElementById('onlineStatusText');
       const pending = appState.syncConfig.pendingSyncCount || 0;
+      const hasCloud = Boolean((appState.syncConfig.firebaseUrl || '').trim());
       document.getElementById('headerRoomCode').textContent = appState.syncConfig.roomCode || 'RAKCHAI-01';
 
       if (navigator.onLine) {
         pill.classList.remove('offline');
-        text.textContent = pending > 0
-          ? `ออนไลน์ • กำลังซิงค์ (${pending} รายการ)`
-          : 'ออนไลน์ • บันทึกในเครื่องพร้อมซิงค์';
+        if (pending > 0) {
+          text.textContent = `ออนไลน์ • กำลังซิงค์ (${pending} รายการ)`;
+        } else if (hasCloud && appState.syncConfig.lastCloudUpdatedAt) {
+          const t = new Date(appState.syncConfig.lastCloudUpdatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          text.textContent = `ซิงค์คลาวด์แล้ว (${t})`;
+        } else if (hasCloud) {
+          text.textContent = 'ออนไลน์ • พร้อมซิงค์คลาวด์';
+        } else {
+          text.textContent = 'ออนไลน์ • บันทึกเฉพาะในเครื่อง';
+        }
       } else {
         pill.classList.add('offline');
         text.textContent = `โหมดออฟไลน์ • บันทึกลงเครื่องแล้ว (รอซิงค์ ${pending})`;
       }
     }
 
+    function normalizeFirebaseUrl(rawUrl) {
+      let clean = (rawUrl || '').trim().replace(/\/$/, '');
+      if (clean && !/^https?:\/\//i.test(clean)) {
+        clean = 'https://' + clean;
+      }
+      // If user accidentally pasted console URL or trailing .json, strip it
+      clean = clean.replace(/\.json$/i, '');
+      return clean;
+    }
+
     async function pushToCloudSync() {
-      const baseUrl = (appState.syncConfig.firebaseUrl || '').trim().replace(/\/$/, '');
-      const room = (appState.syncConfig.roomCode || 'RAKCHAI-01').trim();
-      if (!baseUrl || !navigator.onLine) return;
+      const baseUrl = normalizeFirebaseUrl(appState.syncConfig.firebaseUrl);
+      const room = (appState.syncConfig.roomCode || 'RAKCHAI-01').trim().toUpperCase();
+      if (!baseUrl || !navigator.onLine) return false;
 
       try {
+        const stamp = new Date().toISOString();
         const res = await fetch(`${baseUrl}/clinics/${encodeURIComponent(room)}.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            updatedAt: new Date().toISOString(),
+            updatedAt: stamp,
             standardServices: appState.standardServices,
             appointments: appState.appointments,
             medications: appState.medications,
@@ -2108,20 +2131,25 @@
           })
         });
         if (res.ok) {
-          appState.syncConfig.lastCloudUpdatedAt = new Date().toISOString();
+          appState.syncConfig.lastCloudUpdatedAt = stamp;
           appState.syncConfig.pendingSyncCount = 0;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           updateNetworkUI();
+          return true;
+        } else {
+          console.warn('Firebase PUT HTTP error:', res.status);
+          return false;
         }
       } catch (err) {
         console.warn('Cloud sync deferred:', err);
+        return false;
       }
     }
 
     let isPullingCloud = false;
     async function pullFromCloudSync(silent = true) {
-      const baseUrl = (appState.syncConfig.firebaseUrl || '').trim().replace(/\/$/, '');
-      const room = (appState.syncConfig.roomCode || 'RAKCHAI-01').trim();
+      const baseUrl = normalizeFirebaseUrl(appState.syncConfig.firebaseUrl);
+      const room = (appState.syncConfig.roomCode || 'RAKCHAI-01').trim().toUpperCase();
       if (!baseUrl || !navigator.onLine || isPullingCloud) return;
       if ((appState.syncConfig.pendingSyncCount || 0) > 0) {
         await pushToCloudSync();
@@ -2130,13 +2158,22 @@
 
       isPullingCloud = true;
       try {
-        const res = await fetch(`${baseUrl}/clinics/${encodeURIComponent(room)}.json?t=${Date.now()}`);
-        if (!res.ok) return;
+        const res = await fetch(`${baseUrl}/clinics/${encodeURIComponent(room)}.json?t=${Date.now()}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) {
+          if (!silent) {
+            showToast(`Firebase ปฏิเสธการเข้าถึง (Error ${res.status}) กรุณาเช็ก Rules ใน Firebase`);
+          }
+          return;
+        }
         const cloudData = await res.json();
         if (!cloudData) {
           // Initialize cloud room if empty
-          await pushToCloudSync();
-          if (!silent) showToast('ส่งข้อมูลขึ้นห้องคลินิกบนคลาวด์ครั้งแรกเรียบร้อยแล้ว');
+          const ok = await pushToCloudSync();
+          if (!silent) {
+            showToast(ok ? 'ส่งข้อมูลขึ้นห้องคลินิกบนคลาวด์ครั้งแรกเรียบร้อยแล้ว' : 'ส่งข้อมูลไม่สำเร็จ กรุณาเช็ก Rules ใน Firebase');
+          }
           return;
         }
 
@@ -2152,21 +2189,59 @@
           appState.syncConfig.lastCloudUpdatedAt = cloudStamp || new Date().toISOString();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
 
-          // Avoid overwriting active inputs while user is typing
           const activeTag = document.activeElement ? document.activeElement.tagName : '';
           if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || !silent) {
             renderAll();
+          } else {
+            updateNetworkUI();
           }
           if (!silent) {
-            showToast('ซิงค์ข้อมูลล่าสุดระหว่าง iPad และมือถือเรียบร้อยแล้ว!');
+            showToast(`ดึงข้อมูลล่าสุดสำเร็จ! (คิว ${appState.appointments.length} รายการ, บิล ${appState.bills.length} ใบ)`);
           }
         } else if (!silent) {
-          showToast('ข้อมูลทั้ง 2 เครื่องเป็นเวอร์ชันล่าสุดตรงกันแล้ว');
+          showToast('ข้อมูลทั้ง 2 เครื่องตรงกันเป็นปัจจุบันแล้ว');
         }
       } catch (err) {
-        if (!silent) showToast('ไม่สามารถเชื่อมต่อ Firebase ได้ กรุณาตรวจสอบลิงก์ URL และ Rules');
+        if (!silent) showToast('เชื่อมต่อ Firebase ไม่ได้ กรุณาตรวจสอบลิงก์ URL และอินเทอร์เน็ต');
       } finally {
         isPullingCloud = false;
+      }
+    }
+
+    async function testFirebaseConnection() {
+      const code = document.getElementById('syncRoomCodeInput').value.trim().toUpperCase() || 'RAKCHAI-01';
+      const url = normalizeFirebaseUrl(document.getElementById('syncFirebaseUrlInput').value);
+      const statusEl = document.getElementById('syncDiagnosticStatus');
+
+      if (!url) {
+        statusEl.innerHTML = '<span style="color:var(--accent);">❌ กรุณาวางลิงก์ Firebase URL ก่อนทดสอบ</span>';
+        return;
+      }
+
+      statusEl.innerHTML = '<span style="color:var(--sky);">⏳ กำลังทดสอบเชื่อมต่อกับ Firebase...</span>';
+      try {
+        const res = await fetch(`${url}/clinics/${encodeURIComponent(code)}.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.status === 401 || res.status === 403) {
+          statusEl.innerHTML = `<span style="color:var(--accent);">❌ ถูกบล็อกสิทธิ์ (Error ${res.status}): ให้ไปที่แท็บ Rules ใน Firebase แล้วตั้ง ".read": true, ".write": true และกด Publish</span>`;
+          return;
+        }
+        if (res.status === 404) {
+          statusEl.innerHTML = `<span style="color:var(--accent);">❌ ไม่พบฐานข้อมูล (Error 404): ลิงก์ Firebase URL ไม่ถูกต้อง</span>`;
+          return;
+        }
+        if (!res.ok) {
+          statusEl.innerHTML = `<span style="color:var(--accent);">❌ เกิดข้อผิดพลาด HTTP ${res.status}</span>`;
+          return;
+        }
+        const data = await res.json();
+        if (data && data.updatedAt) {
+          const t = new Date(data.updatedAt).toLocaleString('th-TH');
+          statusEl.innerHTML = `<span style="color:var(--emerald);">✅ เชื่อมต่อสำเร็จ! พบข้อมูลห้อง "${escapeHtml(code)}" อัปเดตล่าสุดเมื่อ ${t} (คิว ${data.appointments?.length || 0} รายการ)</span>`;
+        } else {
+          statusEl.innerHTML = `<span style="color:var(--emerald);">✅ เชื่อมต่อสำเร็จ! ห้อง "${escapeHtml(code)}" พร้อมใช้งาน (ยังไม่มีข้อมูลในห้องนี้ กดบันทึกเพื่อส่งข้อมูลขึ้นได้เลย)</span>`;
+        }
+      } catch (e) {
+        statusEl.innerHTML = '<span style="color:var(--accent);">❌ เชื่อมต่อไม่ได้: ตรวจสอบว่าลิงก์ขึ้นต้นด้วย https://...firebasedatabase.app และเปิดอินเทอร์เน็ตแล้ว</span>';
       }
     }
 
@@ -2201,19 +2276,30 @@
     function openSyncModal() {
       document.getElementById('syncRoomCodeInput').value = appState.syncConfig.roomCode || 'RAKCHAI-01';
       document.getElementById('syncFirebaseUrlInput').value = appState.syncConfig.firebaseUrl || '';
+      const statusEl = document.getElementById('syncDiagnosticStatus');
+      if (statusEl) {
+        if (appState.syncConfig.firebaseUrl && appState.syncConfig.lastCloudUpdatedAt) {
+          statusEl.innerHTML = `<span style="color:var(--emerald);">✅ เชื่อมต่อคลาวด์แล้ว (ซิงค์ล่าสุด ${new Date(appState.syncConfig.lastCloudUpdatedAt).toLocaleTimeString('th-TH')})</span>`;
+        } else if (appState.syncConfig.firebaseUrl) {
+          statusEl.textContent = 'ใส่ลิงก์ URL แล้ว — กด "ทดสอบเชื่อมต่อ Firebase" เพื่อเช็กสถานะ';
+        } else {
+          statusEl.textContent = 'โหมดออฟไลน์ในเครื่อง (ยังไม่ได้ใส่ลิงก์ Firebase URL)';
+        }
+      }
       document.getElementById('syncModal').classList.add('open');
     }
 
-    function saveSyncSettings() {
+    async function saveSyncSettings() {
       const code = document.getElementById('syncRoomCodeInput').value.trim().toUpperCase() || 'RAKCHAI-01';
-      const url = document.getElementById('syncFirebaseUrlInput').value.trim();
+      const url = normalizeFirebaseUrl(document.getElementById('syncFirebaseUrlInput').value);
       appState.syncConfig.roomCode = code;
       appState.syncConfig.firebaseUrl = url;
+      appState.syncConfig.lastCloudUpdatedAt = '';
       persistState(false);
       closeModal('syncModal');
       showToast(`บันทึกรหัสห้องคลินิก "${code}" เรียบร้อย`);
       if (url) {
-        pullFromCloudSync(false);
+        await pullFromCloudSync(false);
       }
     }
 
@@ -2410,7 +2496,93 @@
       container.innerHTML = html;
     }
 
-    function openAptFormModal(dateStr, timeStr, editId = null) {
+    function openAptDetailModal(aptId) {
+      const apt = (appState.appointments || []).find(a => a.id === aptId);
+      if (!apt) return;
+
+      document.getElementById('detailPatientName').textContent = `${apt.name} (${apt.time || ''} น.)`;
+      const statusBadge = apt.status === 'completed'
+        ? '<span class="badge badge-ok">ตรวจเสร็จแล้ว</span>'
+        : apt.status === 'in-progress'
+        ? '<span class="badge badge-info">กำลังตรวจ</span>'
+        : '<span class="badge badge-warn">รอตรวจ</span>';
+
+      document.getElementById('aptDetailContent').innerHTML = `
+        <div class="detail-box">
+          <div><div class="detail-item-label">วันที่ / เวลานัด</div><div class="detail-item-val">${escapeHtml(apt.date)} เวลา ${escapeHtml(apt.time)} น.</div></div>
+          <div><div class="detail-item-label">สถานะ</div><div class="detail-item-val">${statusBadge}</div></div>
+          <div><div class="detail-item-label">เบอร์โทรศัพท์</div><div class="detail-item-val">${escapeHtml(apt.phone || '-')}</div></div>
+          <div><div class="detail-item-label">อายุ / LMP</div><div class="detail-item-val">${apt.age ? escapeHtml(apt.age) + ' ปี' : '-'} / ${escapeHtml(apt.lmp || '-')}</div></div>
+          <div><div class="detail-item-label">ประวัติแพ้ยา</div><div class="detail-item-val" style="color:${apt.allergy && !apt.allergy.includes('ไม่มี') ? 'var(--accent)' : 'inherit'};">${escapeHtml(apt.allergy || 'ไม่มี')}</div></div>
+          <div><div class="detail-item-label">โรคประจำตัว</div><div class="detail-item-val">${escapeHtml(apt.disease || 'ไม่มี')}</div></div>
+          <div style="grid-column:1/-1;"><div class="detail-item-label">อาการเบื้องต้น / รายการตรวจ</div><div class="detail-item-val">${escapeHtml(apt.symptom || '-')}</div></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('aptDetailModal'); openAptFormModal('${escapeAttr(apt.date)}', '${escapeAttr(apt.time)}', '${escapeAttr(apt.id)}')">✏️ แก้ไข</button>
+            <button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteAppointment('${escapeAttr(apt.id)}')">ลบคิว</button>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="sendAppointmentToBilling('${escapeAttr(apt.id)}')">
+            💳 ส่งไปคิดค่าบริการ →
+          </button>
+        </div>
+      `;
+      document.getElementById('aptDetailModal').classList.add('open');
+    }
+
+    function deleteAppointment(aptId) {
+      appState.appointments = (appState.appointments || []).filter(a => a.id !== aptId);
+      persistState(true);
+      closeModal('aptDetailModal');
+      renderCalendar();
+      showToast('ลบคิวนัดหมายเรียบร้อยแล้ว');
+    }
+
+    function sendAppointmentToBilling(aptId) {
+      const apt = (appState.appointments || []).find(a => a.id === aptId);
+      if (!apt) return;
+      closeModal('aptDetailModal');
+      switchTab('billing');
+      linkedAptIdForBill = apt.id;
+      document.getElementById('billQueueSelect').value = apt.id;
+      document.getElementById('billPatientName').value = apt.name;
+      showToast(`ดึงข้อมูล "${apt.name}" ไปหน้าคิดค่าบริการแล้ว`);
+    }
+
+    function toggleEditStandardServices() {
+      isEditingStandardServices = !isEditingStandardServices;
+      const btn = document.getElementById('toggleEditServicesBtn');
+      if (btn) {
+        btn.textContent = isEditingStandardServices ? '✓ เสร็จสิ้นการแก้ไข' : '✏️ แก้ไขรายการ / ราคา';
+        btn.classList.toggle('btn-primary', isEditingStandardServices);
+        btn.classList.toggle('btn-outline', !isEditingStandardServices);
+      }
+      renderStandardServices();
+    }
+
+    function updateStandardServiceField(srvId, field, value) {
+      const srv = (appState.standardServices || []).find(s => s.id === srvId);
+      if (!srv) return;
+      if (field === 'name') {
+        srv.name = value.trim() || srv.name;
+      } else if (field === 'price') {
+        srv.price = Math.max(0, Number(value) || 0);
+      }
+      persistState(true);
+    }
+
+    function deleteStandardService(srvId) {
+      appState.standardServices = (appState.standardServices || []).filter(s => s.id !== srvId);
+      persistState(true);
+      renderStandardServices();
+      showToast('ลบรายการค่าตรวจมาตรฐานแล้ว');
+    }
+
+    function saveNewStandardService() {
+      const nameEl = document.getElementById('customFeeName');
+      const priceEl = document.getElementById('customFeePrice');
+      const name = (nameEl.value || '').trim();
       const price = Math.max(0, Number(priceEl.value) || 0);
       if (!name) {
         showToast('กรุณากรอกชื่อค่าบริการก่อนบันทึก');
