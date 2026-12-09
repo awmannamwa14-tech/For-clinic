@@ -1,0 +1,3898 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>คลินิกสูตินรีเวชแพทย์รักชาย - ระบบบริหารคลินิก iPad & Mobile</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE STYLES (ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================== */
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #ccfbf1;
+      --primary-soft: #f0fdfa;
+      --accent: #e11d48;
+      --accent-soft: #ffe4e6;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --sky: #0284c7;
+      --sky-soft: #e0f2fe;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Sarabun", "Thonburi", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 84px;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       2. TOP HEADER & SYNC STATUS BAR
+       ========================================================================== */
+    .app-header {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 60%, #10b981 100%);
+      color: #ffffff;
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-md);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      line-height: 1.25;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .sync-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .status-pill.offline {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+
+    .status-pill.offline .status-dot {
+      background: #d97706;
+    }
+
+    .btn-room-code {
+      background: #ffffff;
+      color: var(--primary-dark);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    /* ==========================================================================
+       3. NAVIGATION TABS (IPAD & MOBILE RESPONSIVE)
+       ========================================================================== */
+    .nav-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      position: sticky;
+      top: 72px;
+      z-index: 35;
+    }
+
+    .nav-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .nav-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 10px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: var(--surface-alt);
+      border: 1.5px solid transparent;
+      position: relative;
+    }
+
+    .nav-tab:hover {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .nav-tab.active {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.14);
+    }
+
+    .nav-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       4. LAYOUT CONTAINERS & CARDS
+       ========================================================================== */
+    .container {
+      max-width: 1280px;
+      margin: 18px auto;
+      padding: 0 16px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text-main);
+      border: 1.5px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .btn-danger-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-main);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+    }
+
+    /* ==========================================================================
+       5. TAB 1: CALENDAR & APPOINTMENTS STYLES
+       ========================================================================== */
+    .view-toggle {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .view-toggle button {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .view-toggle button.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cal-month-label {
+      font-size: 17px;
+      font-weight: 800;
+      min-width: 155px;
+      text-align: center;
+      color: var(--primary-dark);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .cal-weekday {
+      background: var(--surface-alt);
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-sub);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cal-weekday.sun { color: var(--accent); }
+
+    .cal-cell {
+      min-height: 112px;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .cal-cell:hover {
+      background: var(--primary-soft);
+    }
+
+    .cal-cell.other-month {
+      background: #f8fafc;
+      opacity: 0.55;
+    }
+
+    .cal-cell.today {
+      background: #f0fdfa;
+    }
+
+    .cal-day-num {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .cal-cell.today .cal-day-num span:first-child {
+      background: var(--primary);
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .apt-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 7px;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-left: 3px solid var(--amber);
+      background: var(--amber-soft);
+      color: #78350f;
+      width: 100%;
+    }
+
+    .apt-chip.in-progress {
+      background: var(--sky-soft);
+      border-left-color: var(--sky);
+      color: #0c4a6e;
+    }
+
+    .apt-chip.completed {
+      background: var(--emerald-soft);
+      border-left-color: var(--emerald);
+      color: #064e3b;
+    }
+
+    /* Day Time Slot View */
+    .day-slots-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .time-slot-row {
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      border-bottom: 1px solid var(--border);
+      min-height: 64px;
+      background: #fff;
+    }
+
+    .time-slot-row:last-child { border-bottom: none; }
+
+    .slot-hour {
+      background: var(--surface-alt);
+      padding: 12px 8px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--text-sub);
+      text-align: center;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slot-content {
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .slot-content:hover {
+      background: var(--primary-soft);
+    }
+
+    .slot-empty-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .slot-apt-card {
+      background: var(--amber-soft);
+      border: 1.5px solid #fcd34d;
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .slot-apt-card.in-progress {
+      background: var(--sky-soft);
+      border-color: #7dd3fc;
+    }
+
+    .slot-apt-card.completed {
+      background: var(--emerald-soft);
+      border-color: #6ee7b7;
+    }
+
+    /* ==========================================================================
+       6. TAB 2: BILLING & POS LAYOUT
+       ========================================================================== */
+    .pos-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .quick-items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 9px;
+    }
+
+    .pos-item-btn {
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pos-item-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .pos-item-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .pos-item-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .pos-item-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .bill-line {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .bill-line-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bill-line-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .pill-toggle {
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-sub);
+    }
+
+    .pill-toggle.active-unit {
+      background: var(--sky-soft);
+      border-color: var(--sky);
+      color: #0369a1;
+    }
+
+    .pill-toggle.active-free {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .qty-stepper button {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: #fff;
+      font-weight: 800;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .payment-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .pay-option {
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface-alt);
+      color: var(--text-sub);
+    }
+
+    .pay-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    /* ==========================================================================
+       7. TAB 3 & 4: TABLES, KPI CARDS & CANVAS CHARTS
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 15px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 800;
+      color: var(--text-sub);
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .badge-ok { background: var(--emerald-soft); color: #065f46; }
+    .badge-low { background: var(--accent-soft); color: #9f1239; }
+    .badge-warn { background: var(--amber-soft); color: #92400e; }
+    .badge-info { background: var(--sky-soft); color: #075985; }
+
+    /* Cash Drawer Check Highlight Box */
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .drawer-box {
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .drawer-box.highlight {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .chart-container {
+      width: 100%;
+      position: relative;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 8px 0;
+    }
+
+    canvas#monthlyChart {
+      width: 100%;
+      height: 290px;
+      display: block;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       8. MODALS & TOAST NOTIFICATIONS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 22px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      animation: popIn 0.16s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-alt);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .detail-box {
+      background: var(--surface-alt);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .detail-item-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+
+    .detail-item-val {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: 90vw;
+    }
+
+    .toast.show {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    /* ==========================================================================
+       10. RECEIPT PREVIEW & PRINT STYLES (@media print)
+       ========================================================================== */
+    .receipt-paper {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 20px 18px;
+      color: #0f172a;
+      font-size: 13.5px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .receipt-header {
+      text-align: center;
+      border-bottom: 1.5px dashed #94a3b8;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .receipt-clinic-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .receipt-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    .receipt-items {
+      border-top: 1px dashed #94a3b8;
+      border-bottom: 1px dashed #94a3b8;
+      padding: 10px 0;
+      margin: 10px 0;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .receipt-total-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 16px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1.5px solid #0f172a;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #receiptModal,
+      #receiptModal .receipt-paper,
+      #receiptModal .receipt-paper * {
+        visibility: visible !important;
+      }
+      #receiptModal {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      #receiptModal .modal-card {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #receiptModal .no-print {
+        display: none !important;
+      }
+      .receipt-paper {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 4mm !important;
+        width: 100% !important;
+      }
+    }
+
+    /* Thermal Paper Width Preview Modes */
+    .receipt-paper.paper-58mm {
+      max-width: 245px;
+      margin: 0 auto;
+      padding: 12px 10px;
+      font-size: 12px;
+    }
+    .receipt-paper.paper-58mm .receipt-clinic-name {
+      font-size: 14.5px;
+    }
+    .receipt-paper.paper-80mm {
+      max-width: 325px;
+      margin: 0 auto;
+      padding: 16px 14px;
+      font-size: 13px;
+    }
+
+    .printer-bar {
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .printer-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .printer-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: #92400e;
+    }
+    .printer-status-badge.connected {
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+
+    /* ==========================================================================
+       9. RESPONSIVE BREAKPOINTS (MOBILE & IPAD)
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .pos-layout { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .drawer-grid { grid-template-columns: 1fr; }
+      .export-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .nav-bar {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        border-top: 1px solid var(--border);
+        border-bottom: none;
+        padding: 6px 8px;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+      }
+      .nav-tab {
+        flex-direction: column;
+        gap: 3px;
+        padding: 7px 4px;
+        font-size: 11px;
+      }
+      .cal-cell { min-height: 82px; padding: 4px; }
+      .apt-chip { font-size: 10px; padding: 2px 4px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .detail-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER BAR
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            <path d="M12 7v6"/><path d="M9 10h6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">คลินิกสูตินรีเวชแพทย์รักชาย</div>
+          <div class="brand-subtitle">ระบบนัดตรวจ • คิดค่าบริการ & สต๊อกยา • สรุปยอดหลังบ้าน</div>
+        </div>
+      </div>
+
+      <div class="sync-controls">
+        <div id="onlineStatusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="onlineStatusText">ออนไลน์ • บันทึกในเครื่องพร้อมซิงค์</span>
+        </div>
+        <button type="button" class="btn-room-code" onclick="openSyncModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+          </svg>
+          <span id="headerRoomCode">RAKCHAI-01</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN NAVIGATION TABS
+       ======================================================================== -->
+  <nav class="nav-bar">
+    <div class="nav-inner">
+      <button type="button" class="nav-tab active" data-tab="calendar" onclick="switchTab('calendar')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>ตารางนัด & คนไข้</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="billing" onclick="switchTab('billing')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+        </svg>
+        <span>คิดค่าบริการ & บิล</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="stock" onclick="switchTab('stock')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/>
+        </svg>
+        <span>คลังยา & สต๊อก</span>
+        <span id="lowStockNavBadge" class="nav-badge" style="display:none;">0</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="backoffice" onclick="switchTab('backoffice')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>หลังบ้าน & สรุปยอด</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================================
+       MAIN CONTENT CONTAINER
+       ======================================================================== -->
+  <main class="container">
+
+    <!-- ======================================================================
+         TAB 1: ตารางนัด & คนไข้ (CALENDAR & PATIENT APPOINTMENTS)
+         ====================================================================== -->
+    <section id="tab-calendar" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <div class="view-toggle">
+              <button type="button" id="btnViewMonth" class="active" onclick="setCalendarMode('month')">ปฏิทินรายเดือน</button>
+              <button type="button" id="btnViewDay" onclick="setCalendarMode('day')">ตารางเวลารายวัน</button>
+            </div>
+
+            <div class="cal-nav">
+              <button type="button" class="btn btn-outline btn-sm" onclick="navigateCalendar(-1)">◀</button>
+              <div id="calendarHeading" class="cal-month-label">ธันวาคม 2569</div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="navigateCalendar(1)">▶</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="goToday()">วันนี้</button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="aptSearchInput" class="form-control" style="width:200px; padding:8px 12px;" placeholder="ค้นชื่อคนไข้ / เบอร์โทร..." oninput="renderCalendar()" />
+            <button type="button" class="btn btn-primary" onclick="openAptFormModal(selectedDayDate || getTodayStr(), '10:00')">+ จองคิวนัดใหม่</button>
+          </div>
+        </div>
+
+        <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+          <span>💡 <strong>แตะช่องว่างในวันที่/เวลา</strong> เพื่อลงคิวนัดใหม่ • <strong>แตะป้ายชื่อคนไข้</strong> เพื่อดูข้อมูลสูตินรีเวชและส่งไปคิดเงิน</span>
+          <span>
+            <span class="badge badge-warn">รอตรวจ</span>
+            <span class="badge badge-info">กำลังตรวจ</span>
+            <span class="badge badge-ok">ตรวจเสร็จแล้ว</span>
+          </span>
+        </div>
+
+        <!-- Month Grid View -->
+        <div id="monthCalendarContainer"></div>
+
+        <!-- Day Time Slots View -->
+        <div id="daySlotsContainer" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: คิดค่าบริการ & ออกบิล (BILLING & POS)
+         ====================================================================== -->
+    <section id="tab-billing" class="tab-panel">
+      <div class="pos-layout">
+        <!-- Left: Services & Medicines Selection -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">1. ค่าตรวจและหัตถการมาตรฐาน</h2>
+              <button type="button" id="toggleEditServicesBtn" class="btn btn-outline btn-sm" onclick="toggleEditStandardServices()">
+                ✏️ แก้ไขรายการ / ราคา
+              </button>
+            </div>
+            <div id="standardServicesGrid" class="quick-items-grid"></div>
+
+            <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="customFeeName" class="form-control" style="flex:2; min-width:160px;" placeholder="ชื่อบริการ (เช่น ค่าใบรับรองแพทย์ / อัลตราซาวด์)" />
+              <input type="number" id="customFeePrice" class="form-control" style="flex:1; min-width:100px;" placeholder="ราคา (บาท)" />
+              <button type="button" class="btn btn-soft" onclick="addCustomService()">+ เพิ่มลงบิล</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveNewStandardService()">+ บันทึกเป็นปุ่มมาตรฐาน</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">2. จ่ายยาจากสต๊อกคลินิก</h2>
+              <input type="text" id="posMedSearch" class="form-control" style="width:200px; padding:7px 11px;" placeholder="ค้นหาชื่อยา..." oninput="renderPOSMedicines()" />
+            </div>
+            <div id="posMedicinesGrid" class="quick-items-grid"></div>
+          </div>
+        </div>
+
+        <!-- Right: Current Bill Summary -->
+        <div class="card" style="position:sticky; top:135px;">
+          <div class="card-header">
+            <h2 class="card-title">สรุปรายการบิล & ชำระเงิน</h2>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearBillCart()">ล้างบิล</button>
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">เลือกคนไข้จากคิววันนี้ หรือพิมพ์ชื่อคนไข้ *</label>
+            <select id="billQueueSelect" class="form-control" style="margin-bottom:8px;" onchange="onSelectQueueForBill(this.value)"></select>
+            <input type="text" id="billPatientName" class="form-control" placeholder="ชื่อ-นามสกุล คนไข้บนใบเสร็จ..." />
+          </div>
+
+          <div style="font-size:13px; font-weight:800; color:var(--text-sub); margin-bottom:4px;">รายการที่เลือก (เลือกจ่ายเป็นเม็ด / ให้ฟรี / วิธีใช้ได้):</div>
+          <div id="billCartList" style="min-height:110px; max-height:320px; overflow-y:auto; margin-bottom:12px;"></div>
+
+          <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; margin-bottom:10px;">
+            <div class="form-group">
+              <label class="form-label">ส่วนลดท้ายบิล</label>
+              <input type="number" id="billDiscountInput" class="form-control" min="0" value="0" placeholder="0" oninput="renderBillCart()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">ประเภทส่วนลด</label>
+              <select id="billDiscountType" class="form-control" onchange="renderBillCart()">
+                <option value="baht">บาท (฿)</option>
+                <option value="percent">เปอร์เซ็นต์ (%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">หมายเหตุเพิ่มเติม / วิธีใช้ยา / เหตุผลส่วนลดหรือให้ฟรี</label>
+            <input type="text" id="billNoteInput" class="form-control" placeholder="เช่น แบ่งจ่าย 6 เม็ด ทานหลังอาหารเช้า-เย็น / อนุเคราะห์ค่ายา..." />
+          </div>
+
+          <div style="background:var(--surface-alt); padding:12px; border-radius:12px; border:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-sub); margin-bottom:4px;">
+              <span>ต้นทุนยารวม (ภายใน):</span>
+              <span id="billTotalCostDisplay">฿0</span>
+            </div>
+            <div id="billDiscountSummaryRow" style="display:none; justify-content:space-between; font-size:13px; color:var(--accent); font-weight:700; margin-bottom:4px;">
+              <span>ส่วนลดท้ายบิล:</span>
+              <span id="billDiscountDisplay">-฿0</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--emerald); font-weight:700; margin-bottom:6px;">
+              <span>กำไรสุทธิบิลนี้:</span>
+              <span id="billNetProfitDisplay">฿0</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:21px; font-weight:800; color:var(--primary-dark); border-top:1px solid var(--border); padding-top:8px;">
+              <span>ยอดสุทธิที่ต้องชำระ:</span>
+              <span id="billGrandTotalDisplay">฿0</span>
+            </div>
+          </div>
+
+          <div class="payment-toggle">
+            <button type="button" id="payCashBtn" class="pay-option selected" onclick="setPaymentMethod('cash')">
+              💵 เงินสด (เข้าเก๊ะ)
+            </button>
+            <button type="button" id="payTransferBtn" class="pay-option" onclick="setPaymentMethod('transfer')">
+              📱 โอนเงิน / PromptPay
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-primary" style="width:100%; padding:14px; font-size:16px;" onclick="checkoutBill()">
+            ✓ บันทึกบิล & พิมพ์ใบเสร็จรับเงิน
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: คลังยา & สต๊อก (MEDICATION STOCK & COST)
+         ====================================================================== -->
+    <section id="tab-stock" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">คลังยาและเวชภัณฑ์ (ระบุราคาต้นทุน-ราคาขาย)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="stockSearchInput" class="form-control" style="width:210px; padding:8px 12px;" placeholder="ค้นหาชื่อยา..." oninput="renderStockTable()" />
+            <button type="button" class="btn btn-primary" onclick="openMedModal()">+ เพิ่มรายการยาใหม่</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ชื่อยา / เวชภัณฑ์</th>
+                <th>หน่วย (เม็ด/หน่วย)</th>
+                <th>ราคาต้นทุน</th>
+                <th>ราคาขาย (หน่วย / เม็ด)</th>
+                <th>กำไร/หน่วย</th>
+                <th>คงเหลือ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 4: หลังบ้าน & สรุปยอด (BACK-OFFICE, CASH DRAWER & ANALYTICS)
+         ====================================================================== -->
+    <section id="tab-backoffice" class="tab-panel">
+      <!-- Date & Year Control -->
+      <div class="card" style="padding:14px 18px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <label class="form-label">เลือกวันที่ตรวจสอบยอด:</label>
+            <input type="date" id="reportDateInput" class="form-control" style="width:170px;" onchange="renderBackOffice()" />
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <label class="form-label">ปีสำหรับกราฟรายเดือน:</label>
+            <select id="reportYearSelect" class="form-control" style="width:130px;" onchange="renderBackOffice()"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Daily KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">รายรับรวมประจำวัน</div>
+          <div class="kpi-value" id="kpiDailyRevenue">฿0</div>
+          <div class="kpi-sub" id="kpiDailyBills" style="color:var(--primary);">0 บิล</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">รับชำระเงินสด (เข้าเก๊ะ)</div>
+          <div class="kpi-value" id="kpiDailyCash" style="color:var(--emerald);">฿0</div>
+          <div class="kpi-sub" style="color:var(--text-sub);">รวมในเงินสดเก๊ะ</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">รับโอนเงิน / PromptPay</div>
+          <div class="kpi-value" id="kpiDailyTransfer" style="color:var(--sky);">฿0</div>
+          <div class="kpi-sub" style="color:var(--text-sub);">เข้าบัญชีธนาคาร</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">กำไรสุทธิประจำวัน</div>
+          <div class="kpi-value" id="kpiDailyProfit" style="color:var(--primary-dark);">฿0</div>
+          <div class="kpi-sub" id="kpiDailyCost" style="color:var(--text-sub);">ต้นทุนยา ฿0</div>
+        </div>
+      </div>
+
+      <!-- Cash Drawer Reconciliation Card -->
+      <div class="card" style="border:2px solid var(--primary);">
+        <div class="card-header">
+          <h2 class="card-title">💵 ระบบเช็กเงินสดในเก๊ะหลังปิดร้าน (Cash Drawer Check)</h2>
+        </div>
+
+        <div class="drawer-grid">
+          <div class="drawer-box">
+            <label class="form-label" for="openingCashInput">1. เงินสดตั้งต้นในเก๊ะตอนเปิดร้าน (บาท)</label>
+            <input type="number" id="openingCashInput" class="form-control" style="margin-top:6px; font-size:18px; font-weight:800;" oninput="saveCashDrawerSettings()" />
+            <div style="font-size:12px; color:var(--text-sub); margin-top:6px;">เงินทอนสำรองเริ่มต้นในลิ้นชัก</div>
+          </div>
+
+          <div class="drawer-box highlight">
+            <div class="form-label" style="color:var(--primary-dark);">2. เงินสดที่ควรเหลือในเก๊ะหลังปิดร้าน</div>
+            <div id="expectedCashDisplay" style="font-size:28px; font-weight:800; color:var(--primary-dark); margin:6px 0;">฿0</div>
+            <div id="expectedCashFormula" style="font-size:12px; color:var(--primary-dark);">เงินตั้งต้น ฿0 + รายรับเงินสด ฿0</div>
+          </div>
+
+          <div class="drawer-box">
+            <label class="form-label" for="actualCashInput">3. ยอดเงินสดที่นับได้จริงตอนปิดร้าน (บาท)</label>
+            <input type="number" id="actualCashInput" class="form-control" style="margin-top:6px; font-size:18px; font-weight:800;" placeholder="กรอกยอดที่นับได้..." oninput="saveCashDrawerSettings()" />
+            <div id="cashDiffBadge" style="margin-top:8px; font-size:13px; font-weight:800;">กรอกยอดนับจริงเพื่อตรวจสอบส่วนต่าง</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12-Month HTML5 Canvas Chart Card -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📊 กราฟสรุปยอดรายรับ-ต้นทุน-กำไร รายเดือน (ม.ค. - ธ.ค.)</h2>
+            <div id="momGrowthSummary" style="font-size:13px; color:var(--text-sub); margin-top:3px;"></div>
+          </div>
+          <div id="bestMonthBadge" class="badge badge-ok" style="font-size:13px; padding:6px 12px;"></div>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Export & Backup Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">💾 ส่งออกรายงาน & สำรองข้อมูลลงเครื่อง (ป้องกันข้อมูลหาย / ย้ายเครื่อง)</h2>
+        </div>
+
+        <div class="export-grid">
+          <button type="button" class="btn btn-primary" onclick="exportFullJSON()">
+            ⬇ สำรองข้อมูลทั้งหมด (.JSON)
+          </button>
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('restoreJsonInput').click()">
+            ⬆ กู้คืนข้อมูลจากไฟล์ (.JSON)
+          </button>
+          <button type="button" class="btn btn-soft" onclick="exportBillsCSV()">
+            📑 ส่งออกตารางบิล (.CSV Excel)
+          </button>
+          <button type="button" class="btn btn-soft" onclick="exportSummaryPNG()">
+            🖼 บันทึกรูปภาพสรุปยอด (.PNG)
+          </button>
+        </div>
+        <input type="file" id="restoreJsonInput" accept=".json" style="display:none;" onchange="importFullJSON(event)" />
+
+        <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="font-size:13px; color:var(--text-sub);">
+            <strong>เริ่มใช้งานจริงหรือล้างข้อมูลทดสอบ:</strong> ลบข้อมูลตัวอย่างรายเดือนในกราฟและคิวทดสอบทั้งหมดออกให้เป็น 0
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger-soft btn-sm" onclick="openClearDataModal('sample')">
+              🧹 ล้างเฉพาะข้อมูลตัวอย่าง (เริ่มใช้งานจริง)
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" style="color:var(--accent); border-color:var(--accent);" onclick="openClearDataModal('all')">
+              🗑 ล้างข้อมูลทั้งหมดในเครื่อง (Factory Reset)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Bills History Table -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">ประวัติบิลประจำวันที่เลือก</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>เวลา / เลขที่บิล</th>
+                <th>ชื่อคนไข้</th>
+                <th>รายการตรวจ & ยา</th>
+                <th>ช่องทางชำระ</th>
+                <th>ยอดรวม</th>
+                <th>กำไรสุทธิ</th>
+                <th>จัดการ / ใบเสร็จ</th>
+              </tr>
+            </thead>
+            <tbody id="dailyBillsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       MODAL 1: ADD / EDIT APPOINTMENT
+       ======================================================================== -->
+  <div id="aptFormModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="aptFormModalTitle" class="modal-title">ลงคิวนัดหมายใหม่</h3>
+        <button type="button" class="modal-close" onclick="closeModal('aptFormModal')">×</button>
+      </div>
+
+      <form onsubmit="saveAppointment(event)">
+        <input type="hidden" id="aptIdInput" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">วันที่นัดตรวจ *</label>
+            <input type="date" id="aptDateInput" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">เวลานัดตรวจ *</label>
+            <input type="time" id="aptTimeInput" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">ชื่อ-นามสกุล คนไข้ *</label>
+            <input type="text" id="aptNameInput" class="form-control" placeholder="เช่น คุณสมหญิง ใจดี" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">เบอร์โทรศัพท์ติดต่อ</label>
+            <input type="tel" id="aptPhoneInput" class="form-control" placeholder="08X-XXX-XXXX" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">อายุ (ปี)</label>
+            <input type="number" id="aptAgeInput" class="form-control" placeholder="เช่น 29" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">ประจำเดือนครั้งสุดท้าย (LMP)</label>
+            <input type="date" id="aptLmpInput" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">ประวัติแพ้ยา (สำคัญ)</label>
+            <input type="text" id="aptAllergyInput" class="form-control" placeholder="ระบุยาที่แพ้ หรือ ไม่มี" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">โรคประจำตัว</label>
+            <input type="text" id="aptDiseaseInput" class="form-control" placeholder="เช่น ไทรอยด์, เบาหวาน หรือ ไม่มี" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">อาการเบื้องต้น / รายการตรวจ</label>
+            <textarea id="aptSymptomInput" class="form-control" rows="2" placeholder="ระบุอาการที่มาตรวจ เช่น ฝากครรภ์ตามนัด, อัลตราซาวด์ 4D"></textarea>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">สถานะการตรวจ</label>
+            <select id="aptStatusInput" class="form-control">
+              <option value="waiting">รอตรวจ</option>
+              <option value="in-progress">กำลังตรวจ</option>
+              <option value="completed">ตรวจเสร็จแล้ว</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('aptFormModal')">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกข้อมูลนัดหมาย</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: VIEW APPOINTMENT & PATIENT DETAILS
+       ======================================================================== -->
+  <div id="aptDetailModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="detailPatientName" class="modal-title">ข้อมูลคนไข้</h3>
+        <button type="button" class="modal-close" onclick="closeModal('aptDetailModal')">×</button>
+      </div>
+      <div id="aptDetailContent"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: ADD / EDIT MEDICATION STOCK & COST
+       ======================================================================== -->
+  <div id="medModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="medModalTitle" class="modal-title">เพิ่มรายการยาใหม่</h3>
+        <button type="button" class="modal-close" onclick="closeModal('medModal')">×</button>
+      </div>
+
+      <form onsubmit="saveMedication(event)">
+        <input type="hidden" id="medIdInput" />
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">ชื่อยา / เวชภัณฑ์ *</label>
+            <input type="text" id="medNameInput" class="form-control" placeholder="เช่น Obimin-AZ (วิตามินบำรุงครรภ์)" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">หน่วยนับหลัก *</label>
+            <select id="medUnitInput" class="form-control">
+              <option value="แผง">แผง</option>
+              <option value="เม็ด">เม็ด</option>
+              <option value="หลอด">หลอด</option>
+              <option value="ขวด">ขวด</option>
+              <option value="กล่อง">กล่อง</option>
+              <option value="เข็ม">เข็ม</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">จำนวนเม็ดต่อ 1 หน่วย (สำหรับแบ่งเม็ด)</label>
+            <input type="number" id="medPillsPerUnitInput" class="form-control" value="10" min="1" placeholder="เช่น 10 เม็ด/แผง" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">ราคาต้นทุนต่อหน่วย (บาท) *</label>
+            <input type="number" id="medCostInput" class="form-control" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">ราคาขายต่อหน่วย (บาท) *</label>
+            <input type="number" id="medPriceInput" class="form-control" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">ราคาขายแบ่งเป็นเม็ด (บาท/เม็ด)</label>
+            <input type="number" id="medPillPriceInput" class="form-control" min="0" step="0.5" placeholder="เว้นว่างเพื่อคำนวณอัตโนมัติ" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">จุดแจ้งเตือนสต๊อกต่ำ *</label>
+            <input type="number" id="medMinStockInput" class="form-control" value="10" min="1" required />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">จำนวนคงเหลือในสต๊อก (หน่วยหลัก) *</label>
+            <input type="number" id="medStockInput" class="form-control" min="0" step="0.1" required />
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('medModal')">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกข้อมูลยา</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: MULTI-DEVICE SYNC SETTINGS (IPAD <-> PHONE)
+       ======================================================================== -->
+  <div id="syncModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🔗 เชื่อมต่อซิงค์ข้อมูลระหว่าง iPad และมือถือ</h3>
+        <button type="button" class="modal-close" onclick="closeModal('syncModal')">×</button>
+      </div>
+
+      <p style="font-size:13.5px; color:var(--text-sub); margin-bottom:12px;">
+        ข้อมูลทั้งหมดจะถูกบันทึกลงในเครื่องทันที (ใช้งานได้แม้ไม่มี WiFi) หากต้องการซิงค์ยอดขายและสต๊อกข้ามเครื่องแบบเรียลไทม์ ให้ตั้ง <strong>รหัสห้องคลินิก</strong> ให้ตรงกันทั้ง 2 เครื่อง
+      </p>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">รหัสห้องคลินิก (Clinic Sync Code)</label>
+        <input type="text" id="syncRoomCodeInput" class="form-control" placeholder="เช่น RAKCHAI-01" />
+      </div>
+
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Firebase Realtime Database URL (ไม่บังคับ - ใส่เมื่อต้องการซิงค์ข้ามอินเทอร์เน็ต)</label>
+        <input type="url" id="syncFirebaseUrlInput" class="form-control" placeholder="https://your-clinic-default-rtdb.asia-southeast1.firebasedatabase.app" />
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-danger-soft btn-sm" onclick="closeModal('syncModal'); openClearDataModal('sample')">🧹 ล้างข้อมูลตัวอย่าง</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="resetDemoData()">โหลดข้อมูลตัวอย่างใหม่</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('syncModal')">ปิด</button>
+          <button type="button" class="btn btn-primary" onclick="saveSyncSettings()">บันทึกการเชื่อมต่อ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 5: RECEIPT PREVIEW & PRINT (ใบเสร็จรับเงินสำหรับพิมพ์ให้คนไข้)
+       ======================================================================== -->
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header no-print">
+        <h3 class="modal-title">🧾 ใบเสร็จรับเงิน / เชื่อมต่อเครื่องพิมพ์</h3>
+        <button type="button" class="modal-close" onclick="closeModal('receiptModal')">×</button>
+      </div>
+
+      <!-- Thermal & POS Printer Connection Bar -->
+      <div class="printer-bar no-print">
+        <div class="printer-bar-top">
+          <span id="printerStatusBadge" class="printer-status-badge">
+            ● ยังไม่ได้เชื่อมต่อเครื่องพิมพ์ Bluetooth
+          </span>
+          <button type="button" id="btnConnectPrinter" class="btn btn-soft btn-sm" onclick="connectBluetoothPrinter()">
+            🔗 เชื่อมต่อเครื่องพิมพ์
+          </button>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <label class="form-label" style="font-size:12px;">ขนาดกระดาษใบเสร็จ:</label>
+          <div class="view-toggle" style="padding:2px;">
+            <button type="button" id="paperBtn58" onclick="setReceiptPaperSize('58mm')" style="padding:4px 9px; font-size:12px;">สลิป 58mm</button>
+            <button type="button" id="paperBtn80" class="active" onclick="setReceiptPaperSize('80mm')" style="padding:4px 9px; font-size:12px;">สลิป 80mm</button>
+            <button type="button" id="paperBtnA4" onclick="setReceiptPaperSize('a4')" style="padding:4px 9px; font-size:12px;">A4 / AirPrint</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="receiptPaperContent" class="receipt-paper paper-80mm"></div>
+
+      <div class="no-print" style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="printThermalPOS()">
+            🖨 พิมพ์ออกเครื่องพิมพ์ POS / Bluetooth
+          </button>
+          <button type="button" class="btn btn-outline" onclick="printStandardBrowser()">
+            📄 พิมพ์ AirPrint / A4
+          </button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-soft" style="flex:1;" onclick="downloadReceiptImage()">
+            🖼 เซฟรูปสลิปส่ง LINE
+          </button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('receiptModal')">
+            ปิดหน้าต่าง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 6: CONFIRM CLEAR SAMPLE / FACTORY RESET
+       ======================================================================== -->
+  <div id="clearDataModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="clearModalTitle" class="modal-title">🧹 ล้างข้อมูล</h3>
+        <button type="button" class="modal-close" onclick="closeModal('clearDataModal')">×</button>
+      </div>
+      <p id="clearModalDesc" style="font-size:13.5px; color:var(--text-sub); margin-bottom:14px;"></p>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">พิมพ์คำว่า <strong>ยืนยัน</strong> เพื่อดำเนินการต่อ *</label>
+        <input type="text" id="clearConfirmInput" class="form-control" placeholder="พิมพ์คำว่า ยืนยัน" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('clearDataModal')">ยกเลิก</button>
+        <button type="button" class="btn btn-accent" onclick="executeClearData()">ยืนยันล้างข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 7: VOID BILL (ยกเลิกบิลกรณีคีย์ผิด)
+       ======================================================================== -->
+  <div id="voidBillModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color:var(--accent);">⚠️ ยกเลิกบิล (กรณีคีย์บิลผิด)</h3>
+        <button type="button" class="modal-close" onclick="closeModal('voidBillModal')">×</button>
+      </div>
+      <div id="voidBillSummary" style="background:var(--surface-alt); padding:12px; border-radius:12px; border:1px solid var(--border); font-size:13.5px; margin-bottom:12px; line-height:1.6;"></div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">เหตุผลการยกเลิกบิล</label>
+        <input type="text" id="voidReasonInput" class="form-control" value="คีย์บิลผิด" />
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; margin-bottom:16px; cursor:pointer;">
+        <input type="checkbox" id="voidRestockCheck" checked />
+        <span>คืนจำนวนยาในบิลนี้กลับเข้าสต๊อกอัตโนมัติ</span>
+      </label>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('voidBillModal')">ปิด</button>
+        <button type="button" class="btn btn-accent" onclick="confirmVoidBill()">ยืนยันยกเลิกบิล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="toast"></div>
+
+  <script>
+    // ========================================================================
+    // 1. STATE, CONSTANTS & OFFLINE-FIRST STORAGE ENGINE
+    // ========================================================================
+    const STORAGE_KEY = 'rakchai_obgyn_clinic_v3';
+    const THAI_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const DEFAULT_STANDARD_SERVICES = [
+      { id: 'srv-1', name: 'ค่าตรวจและปรึกษาแพทย์ (DF)', price: 300 },
+      { id: 'srv-2', name: 'ฝากครรภ์ตามนัด (ANC)', price: 500 },
+      { id: 'srv-3', name: 'ตรวจอัลตราซาวด์ 2D', price: 800 },
+      { id: 'srv-4', name: 'ตรวจอัลตราซาวด์ 4D', price: 1500 },
+      { id: 'srv-5', name: 'ตรวจภายใน + มะเร็งปากมดลูก', price: 1200 },
+      { id: 'srv-6', name: 'ฉีดยาคุมกำเนิด (3 เดือน)', price: 250 }
+    ];
+
+    let isEditingStandardServices = false;
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function openAptFormModal(dateStr, timeStr, editId = null) {
+      const safeDate = dateStr || selectedDayDate || getTodayStr();
+      const safeTime = timeStr || '10:00';
+      document.getElementById('aptIdInput').value = editId || '';
+      document.getElementById('aptFormModalTitle').textContent = editId ? 'แก้ไขข้อมูลนัดหมายคนไข้' : 'ลงคิวนัดหมายใหม่';
+
+      if (editId) {
+        const apt = appState.appointments.find(a => a.id === editId);
+        if (apt) {
+          document.getElementById('aptDateInput').value = apt.date || safeDate;
+          document.getElementById('aptTimeInput').value = apt.time || safeTime;
+          document.getElementById('aptNameInput').value = apt.name;
+          document.getElementById('aptPhoneInput').value = apt.phone || '';
+          document.getElementById('aptAgeInput').value = apt.age || '';
+          document.getElementById('aptLmpInput').value = apt.lmp || '';
+          document.getElementById('aptAllergyInput').value = apt.allergy || '';
+          document.getElementById('aptDiseaseInput').value = apt.disease || '';
+          document.getElementById('aptSymptomInput').value = apt.symptom || '';
+          document.getElementById('aptStatusInput').value = apt.status || 'waiting';
+        }
+      } else {
+        document.getElementById('aptDateInput').value = safeDate;
+        document.getElementById('aptTimeInput').value = safeTime;
+        document.getElementById('aptNameInput').value = '';
+        document.getElementById('aptPhoneInput').value = '';
+        document.getElementById('aptAgeInput').value = '';
+        document.getElementById('aptLmpInput').value = '';
+        document.getElementById('aptAllergyInput').value = 'ไม่มีประวัติแพ้ยา';
+        document.getElementById('aptDiseaseInput').value = 'ไม่มี';
+        document.getElementById('aptSymptomInput').value = '';
+        document.getElementById('aptStatusInput').value = 'waiting';
+      }
+
+      document.getElementById('aptFormModal').classList.add('open');
+    }
+
+    function saveAppointment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('aptIdInput').value;
+      const aptDate = document.getElementById('aptDateInput').value || selectedDayDate || getTodayStr();
+      const aptTime = document.getElementById('aptTimeInput').value || '10:00';
+      const aptName = document.getElementById('aptNameInput').value.trim();
+      if (!aptName) {
+        showToast('กรุณากรอกชื่อ-นามสกุล คนไข้');
+        return;
+      }
+
+      if (!Array.isArray(appState.appointments)) {
+        appState.appointments = [];
+      }
+
+      const record = {
+        id: editId || 'apt-' + Date.now(),
+        date: aptDate,
+        time: aptTime,
+        name: aptName,
+        phone: document.getElementById('aptPhoneInput').value.trim(),
+        age: document.getElementById('aptAgeInput').value.trim(),
+        lmp: document.getElementById('aptLmpInput').value,
+        allergy: document.getElementById('aptAllergyInput').value.trim() || 'ไม่มี',
+        disease: document.getElementById('aptDiseaseInput').value.trim() || 'ไม่มี',
+        symptom: document.getElementById('aptSymptomInput').value.trim(),
+        status: document.getElementById('aptStatusInput').value || 'waiting'
+      };
+
+      if (editId) {
+        const idx = appState.appointments.findIndex(a => a.id === editId);
+        if (idx > -1) appState.appointments[idx] = record;
+        else appState.appointments.push(record);
+      } else {
+        appState.appointments.push(record);
+      }
+
+      // Jump calendar view to the saved appointment's month & day so it is immediately visible
+      const parts = aptDate.split('-').map(Number);
+      if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        calYear = parts[0];
+        calMonth = parts[1] - 1;
+        selectedDayDate = aptDate;
+      }
+      const searchBox = document.getElementById('aptSearchInput');
+      if (searchBox) searchBox.value = '';
+
+      persistState(true);
+      closeModal('aptFormModal');
+      renderCalendar();
+      showToast(editId ? 'อัปเดตข้อมูลนัดหมายเรียบร้อย' : `บันทึกคิวนัด "${aptName}" วันที่ ${aptDate} เรียบร้อย`);
+    }
+
+    function createInitialData() {
+      const today = getTodayStr();
+      const now = new Date();
+      const y = now.getFullYear();
+
+      // Generate realistic historical monthly bills for 12-month chart
+      const sampleBills = [
+        { id: 'b-101', isSample: true, billNo: 'INV-0001', date: `${y}-01-14`, time: '10:20', patientName: 'คุณวราภรณ์ ศรีสุข', items: [{ name: 'ฝากครรภ์ตามนัด (ANC)', qty: 1, unitLabel: 'ครั้ง', price: 500, cost: 0 }, { name: 'Obimin-AZ', qty: 1, unitLabel: 'แผง', price: 280, cost: 140 }], subtotal: 780, discountAmount: 0, total: 780, cost: 140, profit: 640, method: 'cash', note: '' },
+        { id: 'b-102', isSample: true, billNo: 'INV-0002', date: `${y}-02-18`, time: '11:05', patientName: 'คุณกมลวรรณ ใจดี', items: [{ name: 'ตรวจอัลตราซาวด์ 4D', qty: 1, unitLabel: 'ครั้ง', price: 1500, cost: 0 }], subtotal: 1500, discountAmount: 0, total: 1500, cost: 0, profit: 1500, method: 'transfer', note: '' },
+        { id: 'b-103', isSample: true, billNo: 'INV-0003', date: `${y}-03-11`, time: '14:15', patientName: 'คุณสุภาพร ทองแท้', items: [{ name: 'ตรวจภายใน + มะเร็งปากมดลูก', qty: 1, unitLabel: 'ครั้ง', price: 1200, cost: 0 }, { name: 'Canesten ยาเหน็บ', qty: 1, unitLabel: 'กล่อง', price: 220, cost: 110 }], subtotal: 1420, discountAmount: 0, total: 1420, cost: 110, profit: 1310, method: 'cash', note: '' },
+        { id: 'b-104', isSample: true, billNo: 'INV-0004', date: `${y}-04-22`, time: '09:45', patientName: 'คุณนฤมล แสงแก้ว', items: [{ name: 'ตรวจอัลตราซาวด์ 2D', qty: 1, unitLabel: 'ครั้ง', price: 800, cost: 0 }, { name: 'Folic Acid 5mg', qty: 2, unitLabel: 'แผง', price: 60, cost: 20 }], subtotal: 920, discountAmount: 0, total: 920, cost: 40, profit: 880, method: 'cash', note: '' },
+        { id: 'b-105', isSample: true, billNo: 'INV-0005', date: `${y}-05-19`, time: '15:30', patientName: 'คุณปิยะนุช วงศ์ใหญ่', items: [{ name: 'ฝากครรภ์ตามนัด (ANC)', qty: 1, unitLabel: 'ครั้ง', price: 500, cost: 0 }, { name: 'Utrogestan 200mg', qty: 1, unitLabel: 'กล่อง', price: 680, cost: 420 }], subtotal: 1180, discountAmount: 0, total: 1180, cost: 420, profit: 760, method: 'transfer', note: '' },
+        { id: 'b-106', isSample: true, billNo: 'INV-0006', date: `${y}-06-10`, time: '10:10', patientName: 'คุณรัตนาภรณ์ มีสุข', items: [{ name: 'ตรวจอัลตราซาวด์ 4D', qty: 1, unitLabel: 'ครั้ง', price: 1500, cost: 0 }, { name: 'Obimin-AZ', qty: 1, unitLabel: 'แผง', price: 280, cost: 140 }], subtotal: 1780, discountAmount: 0, total: 1780, cost: 140, profit: 1640, method: 'cash', note: '' },
+        { id: 'b-107', isSample: true, billNo: 'INV-0007', date: `${y}-07-25`, time: '13:20', patientName: 'คุณชลธิชา รักเรียน', items: [{ name: 'ตรวจภายใน + มะเร็งปากมดลูก', qty: 1, unitLabel: 'ครั้ง', price: 1200, cost: 0 }], subtotal: 1200, discountAmount: 0, total: 1200, cost: 0, profit: 1200, method: 'transfer', note: '' },
+        { id: 'b-108', isSample: true, billNo: 'INV-0008', date: `${y}-08-12`, time: '11:40', patientName: 'คุณธัญญารัตน์ งามยิ่ง', items: [{ name: 'ฝากครรภ์ตามนัด (ANC)', qty: 1, unitLabel: 'ครั้ง', price: 500, cost: 0 }, { name: 'Calcium 1500mg', qty: 2, unitLabel: 'ขวด', price: 180, cost: 85 }], subtotal: 860, discountAmount: 0, total: 860, cost: 170, profit: 690, method: 'cash', note: '' },
+        { id: 'b-109', isSample: true, billNo: 'INV-0009', date: `${y}-09-17`, time: '16:00', patientName: 'คุณอัญชลี สวัสดี', items: [{ name: 'ตรวจอัลตราซาวด์ 4D', qty: 1, unitLabel: 'ครั้ง', price: 1500, cost: 0 }, { name: 'Obimin-AZ', qty: 2, unitLabel: 'แผง', price: 280, cost: 140 }], subtotal: 2060, discountAmount: 0, total: 2060, cost: 280, profit: 1780, method: 'cash', note: '' },
+        { id: 'b-110', isSample: true, billNo: 'INV-0010', date: `${y}-10-20`, time: '10:50', patientName: 'คุณเบญจมาศ พูนผล', items: [{ name: 'ตรวจอัลตราซาวด์ 2D', qty: 1, unitLabel: 'ครั้ง', price: 800, cost: 0 }, { name: 'Folic Acid 5mg', qty: 1, unitLabel: 'แผง', price: 60, cost: 20 }], subtotal: 860, discountAmount: 0, total: 860, cost: 20, profit: 840, method: 'transfer', note: '' },
+        { id: 'b-111', isSample: true, billNo: 'INV-0011', date: `${y}-11-15`, time: '14:05', patientName: 'คุณสิริพร เจริญรุ่ง', items: [{ name: 'ตรวจภายใน + มะเร็งปากมดลูก', qty: 1, unitLabel: 'ครั้ง', price: 1200, cost: 0 }, { name: 'Obimin-AZ', qty: 1, unitLabel: 'แผง', price: 280, cost: 140 }], subtotal: 1480, discountAmount: 0, total: 1480, cost: 140, profit: 1340, method: 'cash', note: '' },
+        { id: 'b-today-1', isSample: true, billNo: 'INV-0012', date: today, time: '09:30', patientName: 'คุณพิมพ์ชนก รัตนากร', items: [{ name: 'ฝากครรภ์ตามนัด (ANC)', qty: 1, unitLabel: 'ครั้ง', price: 500, cost: 0 }, { name: 'Obimin-AZ (วิตามินบำรุงครรภ์)', qty: 1, unitLabel: 'แผง', price: 280, cost: 140 }], subtotal: 780, discountAmount: 0, total: 780, cost: 140, profit: 640, method: 'cash', note: '' }
+      ];
+
+      return {
+        syncConfig: {
+          roomCode: 'RAKCHAI-01',
+          firebaseUrl: '',
+          pendingSyncCount: 0
+        },
+        standardServices: JSON.parse(JSON.stringify(DEFAULT_STANDARD_SERVICES)),
+        appointments: [
+          {
+            id: 'apt-1',
+            isSample: true,
+            date: today,
+            time: '09:00',
+            name: 'คุณพิมพ์ชนก รัตนากร',
+            phone: '089-452-1190',
+            age: '29',
+            lmp: '2026-06-15',
+            allergy: 'ไม่มีประวัติแพ้ยา',
+            disease: 'ไม่มี',
+            symptom: 'ฝากครรภ์ตามนัด อายุครรภ์ 25 สัปดาห์ + รับวิตามินบำรุง',
+            status: 'completed'
+          },
+          {
+            id: 'apt-2',
+            isSample: true,
+            date: today,
+            time: '10:30',
+            name: 'คุณกัญญาวีร์ สุขสวัสดิ์',
+            phone: '081-778-9023',
+            age: '33',
+            lmp: '2026-04-20',
+            allergy: 'แพ้ยา Penicillin (ผื่นขึ้น)',
+            disease: 'ไทรอยด์เป็นพิษ (ควบคุมได้)',
+            symptom: 'ขอตรวจอัลตราซาวด์ 4D ดูเพศและพัฒนาการทารกในครรภ์',
+            status: 'in-progress'
+          },
+          {
+            id: 'apt-3',
+            isSample: true,
+            date: today,
+            time: '13:30',
+            name: 'คุณณัฐธิดา วงศ์สุวรรณ',
+            phone: '092-334-5612',
+            age: '41',
+            lmp: '2026-11-28',
+            allergy: 'ไม่มี',
+            disease: 'ไม่มี',
+            symptom: 'ตรวจภายในประจำปี + คัดกรองมะเร็งปากมดลูก',
+            status: 'waiting'
+          }
+        ],
+        medications: [
+          { id: 'med-1', name: 'Obimin-AZ (วิตามินบำรุงครรภ์)', unit: 'แผง', pillsPerUnit: 10, cost: 140, price: 280, pillPrice: 30, stock: 34, minStock: 10 },
+          { id: 'med-2', name: 'Folic Acid 5mg (โฟลิก)', unit: 'แผง', pillsPerUnit: 10, cost: 20, price: 60, pillPrice: 7, stock: 52, minStock: 15 },
+          { id: 'med-3', name: 'Calcium Carbonate 1500mg', unit: 'ขวด', pillsPerUnit: 30, cost: 85, price: 180, pillPrice: 7, stock: 24, minStock: 10 },
+          { id: 'med-4', name: 'Utrogestan 200mg (ฮอร์โมนกันแท้ง)', unit: 'กล่อง', pillsPerUnit: 15, cost: 420, price: 680, pillPrice: 48, stock: 7, minStock: 10 },
+          { id: 'med-5', name: 'Canesten ยาเหน็บช่องคลอด', unit: 'กล่อง', pillsPerUnit: 1, cost: 110, price: 220, pillPrice: 220, stock: 18, minStock: 8 },
+          { id: 'med-6', name: 'Ferrous Fumarate (ยาบำรุงเลือด)', unit: 'แผง', pillsPerUnit: 10, cost: 25, price: 70, pillPrice: 8, stock: 40, minStock: 15 }
+        ],
+        bills: sampleBills,
+        cashDrawerByDate: {
+          [today]: { openingCash: 2000, actualCash: '' }
+        }
+      };
+    }
+
+    let appState = loadState();
+    let calendarMode = 'month';
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedDayDate = getTodayStr();
+    let billCart = [];
+    let selectedPaymentMethod = 'cash';
+    let linkedAptIdForBill = null;
+    let activeReceiptBill = null;
+    let clearDataMode = 'sample';
+    let voidingBillId = null;
+    let printerConfig = {
+      connectedName: '',
+      paperSize: '80mm',
+      btDevice: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.appointments && parsed.medications && parsed.bills) {
+            if (!Array.isArray(parsed.standardServices)) {
+              parsed.standardServices = JSON.parse(JSON.stringify(DEFAULT_STANDARD_SERVICES));
+            }
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Storage read error:', e);
+      }
+      const initial = createInitialData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    function persistState(markPendingSync = true) {
+      if (markPendingSync && !navigator.onLine) {
+        appState.syncConfig.pendingSyncCount = (appState.syncConfig.pendingSyncCount || 0) + 1;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('พื้นที่จัดเก็บในเครื่องเต็ม กรุณาส่งออกข้อมูลสำรอง');
+      }
+      updateNetworkUI();
+      if (navigator.onLine && appState.syncConfig.firebaseUrl) {
+        pushToCloudSync();
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.remove('show'), 3200);
+    }
+
+    // ========================================================================
+    // 2. NETWORK & MULTI-DEVICE SYNC HANDLERS
+    // ========================================================================
+    function updateNetworkUI() {
+      const pill = document.getElementById('onlineStatusPill');
+      const text = document.getElementById('onlineStatusText');
+      const pending = appState.syncConfig.pendingSyncCount || 0;
+      document.getElementById('headerRoomCode').textContent = appState.syncConfig.roomCode || 'RAKCHAI-01';
+
+      if (navigator.onLine) {
+        pill.classList.remove('offline');
+        text.textContent = pending > 0
+          ? `ออนไลน์ • กำลังซิงค์ (${pending} รายการ)`
+          : 'ออนไลน์ • บันทึกในเครื่องพร้อมซิงค์';
+      } else {
+        pill.classList.add('offline');
+        text.textContent = `โหมดออฟไลน์ • บันทึกลงเครื่องแล้ว (รอซิงค์ ${pending})`;
+      }
+    }
+
+    async function pushToCloudSync() {
+      const baseUrl = (appState.syncConfig.firebaseUrl || '').trim().replace(/\/$/, '');
+      const room = (appState.syncConfig.roomCode || 'RAKCHAI-01').trim();
+      if (!baseUrl || !navigator.onLine) return;
+
+      try {
+        const res = await fetch(`${baseUrl}/clinics/${encodeURIComponent(room)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            appointments: appState.appointments,
+            medications: appState.medications,
+            bills: appState.bills,
+            cashDrawerByDate: appState.cashDrawerByDate
+          })
+        });
+        if (res.ok) {
+          appState.syncConfig.pendingSyncCount = 0;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          updateNetworkUI();
+        }
+      } catch (err) {
+        console.warn('Cloud sync deferred:', err);
+      }
+    }
+
+    window.addEventListener('online', () => {
+      updateNetworkUI();
+      showToast('กลับมาออนไลน์แล้ว ระบบซิงค์ข้อมูลอัตโนมัติเรียบร้อย');
+      if (appState.syncConfig.firebaseUrl) {
+        pushToCloudSync();
+      } else {
+        appState.syncConfig.pendingSyncCount = 0;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateNetworkUI();
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      updateNetworkUI();
+      showToast('ขาดการเชื่อมต่อ WiFi — ระบบทำงานโหมดออฟไลน์ต่อได้ทันที');
+    });
+
+    function openSyncModal() {
+      document.getElementById('syncRoomCodeInput').value = appState.syncConfig.roomCode || 'RAKCHAI-01';
+      document.getElementById('syncFirebaseUrlInput').value = appState.syncConfig.firebaseUrl || '';
+      document.getElementById('syncModal').classList.add('open');
+    }
+
+    function saveSyncSettings() {
+      const code = document.getElementById('syncRoomCodeInput').value.trim().toUpperCase() || 'RAKCHAI-01';
+      const url = document.getElementById('syncFirebaseUrlInput').value.trim();
+      appState.syncConfig.roomCode = code;
+      appState.syncConfig.firebaseUrl = url;
+      persistState(false);
+      closeModal('syncModal');
+      showToast(`บันทึกรหัสห้องคลินิก "${code}" เรียบร้อย`);
+    }
+
+    function resetDemoData() {
+      appState = createInitialData();
+      persistState(false);
+      closeModal('syncModal');
+      renderAll();
+      showToast('รีเซ็ตข้อมูลตัวอย่างเริ่มต้นเรียบร้อยแล้ว');
+    }
+
+    // ========================================================================
+    // 3. TAB NAVIGATION & MODALS
+    // ========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+      });
+
+      if (tabName === 'calendar') renderCalendar();
+      if (tabName === 'billing') renderBillingTab();
+      if (tabName === 'stock') renderStockTable();
+      if (tabName === 'backoffice') renderBackOffice();
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('open');
+    }
+
+    // ========================================================================
+    // 4. TAB 1: CALENDAR & PATIENT APPOINTMENTS
+    // ========================================================================
+    function setCalendarMode(mode) {
+      calendarMode = mode;
+      document.getElementById('btnViewMonth').classList.toggle('active', mode === 'month');
+      document.getElementById('btnViewDay').classList.toggle('active', mode === 'day');
+      renderCalendar();
+    }
+
+    function navigateCalendar(delta) {
+      if (calendarMode === 'month') {
+        calMonth += delta;
+        if (calMonth < 0) { calMonth = 11; calYear--; }
+        if (calMonth > 11) { calMonth = 0; calYear++; }
+      } else {
+        const parts = selectedDayDate.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2] + delta);
+        selectedDayDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        calYear = d.getFullYear();
+        calMonth = d.getMonth();
+      }
+      renderCalendar();
+    }
+
+    function goToday() {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      selectedDayDate = getTodayStr();
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const search = (document.getElementById('aptSearchInput').value || '').trim().toLowerCase();
+      const heading = document.getElementById('calendarHeading');
+      const monthContainer = document.getElementById('monthCalendarContainer');
+      const dayContainer = document.getElementById('daySlotsContainer');
+
+      const filteredApts = appState.appointments.filter(a => {
+        if (!search) return true;
+        return (a.name || '').toLowerCase().includes(search) || (a.phone || '').includes(search);
+      });
+
+      if (calendarMode === 'month') {
+        monthContainer.style.display = 'block';
+        dayContainer.style.display = 'none';
+        heading.textContent = `${THAI_MONTHS[calMonth]} ${calYear + 543}`;
+
+        const firstDay = new Date(calYear, calMonth, 1).getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+        const todayStr = getTodayStr();
+
+        const weekdays = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+        let html = '<div class="calendar-grid">';
+        weekdays.forEach((w, idx) => {
+          html += `<div class="cal-weekday ${idx === 0 ? 'sun' : ''}">${w}</div>`;
+        });
+
+        const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+        for (let i = 0; i < totalCells; i++) {
+          let cellYear = calYear;
+          let cellMonth = calMonth;
+          let dayNum = 0;
+          let isOther = false;
+
+          if (i < firstDay) {
+            isOther = true;
+            dayNum = prevMonthDays - firstDay + i + 1;
+            cellMonth = calMonth - 1;
+            if (cellMonth < 0) { cellMonth = 11; cellYear--; }
+          } else if (i >= firstDay + daysInMonth) {
+            isOther = true;
+            dayNum = i - (firstDay + daysInMonth) + 1;
+            cellMonth = calMonth + 1;
+            if (cellMonth > 11) { cellMonth = 0; cellYear++; }
+          } else {
+            dayNum = i - firstDay + 1;
+          }
+
+          const dateStr = `${cellYear}-${String(cellMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+          const dayApts = filteredApts
+            .filter(a => a.date === dateStr)
+            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+          const isToday = dateStr === todayStr;
+          html += `<div class="cal-cell ${isOther ? 'other-month' : ''} ${isToday ? 'today' : ''}" onclick="openAptFormModal('${dateStr}', '10:00')">`;
+          html += `<div class="cal-day-num"><span>${dayNum}</span>${dayApts.length ? `<span style="font-size:11px; color:var(--primary-dark);">${dayApts.length} คิว</span>` : ''}</div>`;
+
+          dayApts.forEach(apt => {
+            html += `<button type="button" class="apt-chip ${apt.status}" onclick="event.stopPropagation(); openAptDetailModal('${apt.id}')">${apt.time} ${escapeHtml(apt.name)}</button>`;
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+        monthContainer.innerHTML = html;
+      } else {
+        monthContainer.style.display = 'none';
+        dayContainer.style.display = 'block';
+        const [sy, sm, sd] = selectedDayDate.split('-').map(Number);
+        heading.textContent = `${sd} ${THAI_MONTHS[sm - 1]} ${sy + 543}`;
+
+        const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+        let html = '<div class="day-slots-list">';
+        hours.forEach(hr => {
+          const hrPrefix = hr.slice(0, 2);
+          const slotApts = filteredApts
+            .filter(a => a.date === selectedDayDate && (a.time || '').startsWith(hrPrefix))
+            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+          html += `<div class="time-slot-row">`;
+          html += `<div class="slot-hour">${hr}</div>`;
+          html += `<div class="slot-content" onclick="openAptFormModal('${selectedDayDate}', '${hr}')">`;
+          if (slotApts.length === 0) {
+            html += `<span class="slot-empty-hint">+ แตะเพื่อจองคิวช่วง ${hr} น.</span>`;
+          } else {
+            slotApts.forEach(apt => {
+              const statusLabel = apt.status === 'completed' ? 'ตรวจเสร็จแล้ว' : apt.status === 'in-progress' ? 'กำลังตรวจ' : 'รอตรวจ';
+              html += `
+                <div class="slot-apt-card ${apt.status}" onclick="event.stopPropagation(); openAptDetailModal('${apt.id}')">
+                  <div>
+                    <div style="font-weight:800; font-size:14.5px;">${apt.time} น. — ${escapeHtml(apt.name)}</div>
+                    <div style="font-size:12.5px; color:var(--text-sub);">${escapeHtml(apt.symptom)}</div>
+                  </div>
+                  <span class="badge ${apt.status === 'completed' ? 'badge-ok' : apt.status === 'in-progress' ? 'badge-info' : 'badge-warn'}">${statusLabel}</span>
+                </div>
+              `;
+            });
+          }
+          html += `</div></div>`;
+        });
+        html += '</div>';
+        dayContainer.innerHTML = html;
+      }
+    }
+
+    function openAptFormModal(dateStr = getTodayStr(), timeStr = '10:00', editId = null) {
+      document.getElementById('aptIdInput').value = editId || '';
+      document.getElementById('aptFormModalTitle').textContent = editId ? 'แก้ไขข้อมูลนัดหมายคนไข้' : 'ลงคิวนัดหมายใหม่';
+
+      if (editId) {
+        const apt = appState.appointments.find(a => a.id === editId);
+        if (apt) {
+          document.getElementById('aptDateInput').value = apt.date;
+          document.getElementById('aptTimeInput').value = apt.time;
+          document.getElementById('aptNameInput').value = apt.name;
+          document.getElementById('aptPhoneInput').value = apt.phone || '';
+          document.getElementById('aptAgeInput').value = apt.age || '';
+          document.getElementById('aptLmpInput').value = apt.lmp || '';
+          document.getElementById('aptAllergyInput').value = apt.allergy || '';
+          document.getElementById('aptDiseaseInput').value = apt.disease || '';
+          document.getElementById('aptSymptomInput').value = apt.symptom || '';
+          document.getElementById('aptStatusInput').value = apt.status || 'waiting';
+        }
+      } else {
+        document.getElementById('aptDateInput').value = dateStr;
+        document.getElementById('aptTimeInput').value = timeStr;
+        document.getElementById('aptNameInput').value = '';
+        document.getElementById('aptPhoneInput').value = '';
+        document.getElementById('aptAgeInput').value = '';
+        document.getElementById('aptLmpInput').value = '';
+        document.getElementById('aptAllergyInput').value = 'ไม่มีประวัติแพ้ยา';
+        document.getElementById('aptDiseaseInput').value = 'ไม่มี';
+        document.getElementById('aptSymptomInput').value = '';
+        document.getElementById('aptStatusInput').value = 'waiting';
+      }
+
+      document.getElementById('aptFormModal').classList.add('open');
+    }
+
+    function saveAppointment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('aptIdInput').value;
+      const record = {
+        id: editId || 'apt-' + Date.now(),
+        date: document.getElementById('aptDateInput').value,
+        time: document.getElementById('aptTimeInput').value,
+        name: document.getElementById('aptNameInput').value.trim(),
+        phone: document.getElementById('aptPhoneInput').value.trim(),
+        age: document.getElementById('aptAgeInput').value.trim(),
+        lmp: document.getElementById('aptLmpInput').value,
+        allergy: document.getElementById('aptAllergyInput').value.trim() || 'ไม่มี',
+        disease: document.getElementById('aptDiseaseInput').value.trim() || 'ไม่มี',
+        symptom: document.getElementById('aptSymptomInput').value.trim(),
+        status: document.getElementById('aptStatusInput').value
+      };
+
+      if (editId) {
+        const idx = appState.appointments.findIndex(a => a.id === editId);
+        if (idx > -1) appState.appointments[idx] = record;
+      } else {
+        appState.appointments.push(record);
+      }
+
+      persistState(true);
+      closeModal('aptFormModal');
+      renderCalendar();
+      showToast(editId ? 'อัปเดตข้อมูลนัดหมายเรียบร้อย' : 'บันทึกคิวนัดหมายใหม่เรียบร้อย');
+    }
+
+    function openAptDetailModal(aptId) {
+      const apt = appState.appointments.find(a => a.id === aptId);
+      if (!apt) return;
+
+      document.getElementById('detailPatientName').textContent = apt.name;
+      const content = document.getElementById('aptDetailContent');
+      content.innerHTML = `
+        <div class="detail-box">
+          <div>
+            <div class="detail-item-label">วัน-เวลานัดตรวจ</div>
+            <div class="detail-item-val">${apt.date} เวลา ${apt.time} น.</div>
+          </div>
+          <div>
+            <div class="detail-item-label">เบอร์โทรศัพท์</div>
+            <div class="detail-item-val">${escapeHtml(apt.phone || '-')}</div>
+          </div>
+          <div>
+            <div class="detail-item-label">อายุคนไข้</div>
+            <div class="detail-item-val">${apt.age ? apt.age + ' ปี' : '-'}</div>
+          </div>
+          <div>
+            <div class="detail-item-label">ประจำเดือนครั้งสุดท้าย (LMP)</div>
+            <div class="detail-item-val">${apt.lmp || '-'}</div>
+          </div>
+          <div>
+            <div class="detail-item-label">ประวัติแพ้ยา</div>
+            <div class="detail-item-val" style="color:${apt.allergy && !apt.allergy.includes('ไม่มี') ? 'var(--accent)' : 'inherit'};">${escapeHtml(apt.allergy || 'ไม่มี')}</div>
+          </div>
+          <div>
+            <div class="detail-item-label">โรคประจำตัว</div>
+            <div class="detail-item-val">${escapeHtml(apt.disease || 'ไม่มี')}</div>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <div class="detail-item-label">อาการเบื้องต้น / รายการตรวจ</div>
+            <div class="detail-item-val">${escapeHtml(apt.symptom || '-')}</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div class="form-label" style="margin-bottom:6px;">เปลี่ยนสถานะการตรวจด่วน:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm ${apt.status === 'waiting' ? 'btn-primary' : 'btn-outline'}" onclick="updateAptStatus('${apt.id}', 'waiting')">รอตรวจ</button>
+            <button type="button" class="btn btn-sm ${apt.status === 'in-progress' ? 'btn-primary' : 'btn-outline'}" onclick="updateAptStatus('${apt.id}', 'in-progress')">กำลังตรวจ</button>
+            <button type="button" class="btn btn-sm ${apt.status === 'completed' ? 'btn-primary' : 'btn-outline'}" onclick="updateAptStatus('${apt.id}', 'completed')">ตรวจเสร็จแล้ว</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding-top:12px; border-top:1px solid var(--border);">
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('aptDetailModal'); openAptFormModal(null, null, '${apt.id}')">แก้ไข</button>
+            <button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteAppointment('${apt.id}')">ลบคิว</button>
+          </div>
+          <button type="button" class="btn btn-accent" onclick="sendPatientToBilling('${apt.id}')">
+            💳 ส่งไปคิดค่าบริการ
+          </button>
+        </div>
+      `;
+
+      document.getElementById('aptDetailModal').classList.add('open');
+    }
+
+    function updateAptStatus(aptId, status) {
+      const apt = appState.appointments.find(a => a.id === aptId);
+      if (!apt) return;
+      apt.status = status;
+      persistState(true);
+      openAptDetailModal(aptId);
+      renderCalendar();
+      showToast('อัปเดตสถานะการตรวจแล้ว');
+    }
+
+    function deleteAppointment(aptId) {
+      appState.appointments = appState.appointments.filter(a => a.id !== aptId);
+      persistState(true);
+      closeModal('aptDetailModal');
+      renderCalendar();
+      showToast('ลบรายการนัดหมายเรียบร้อย');
+    }
+
+    function sendPatientToBilling(aptId) {
+      const apt = appState.appointments.find(a => a.id === aptId);
+      if (!apt) return;
+      closeModal('aptDetailModal');
+      switchTab('billing');
+      linkedAptIdForBill = apt.id;
+      document.getElementById('billPatientName').value = apt.name;
+      document.getElementById('billQueueSelect').value = apt.id;
+      if (billCart.length === 0) {
+        addItemToCart({ name: 'ค่าตรวจและปรึกษาแพทย์ (DF)', price: 300, cost: 0, type: 'service' });
+      }
+      showToast(`ส่งข้อมูล "${apt.name}" ไปหน้าคิดค่าบริการแล้ว`);
+    }
+
+    // ========================================================================
+    // 5. TAB 2: BILLING & POS
+    // ========================================================================
+    function toggleEditStandardServices() {
+      isEditingStandardServices = !isEditingStandardServices;
+      const btn = document.getElementById('toggleEditServicesBtn');
+      if (btn) {
+        btn.textContent = isEditingStandardServices ? '✓ เสร็จสิ้นการแก้ไข' : '✏️ แก้ไขรายการ / ราคา';
+        btn.classList.toggle('btn-primary', isEditingStandardServices);
+        btn.classList.toggle('btn-outline', !isEditingStandardServices);
+      }
+      renderStandardServices();
+    }
+
+    function updateStandardServiceField(srvId, field, value) {
+      const srv = (appState.standardServices || []).find(s => s.id === srvId);
+      if (!srv) return;
+      if (field === 'name') {
+        srv.name = value.trim() || srv.name;
+      } else if (field === 'price') {
+        srv.price = Math.max(0, Number(value) || 0);
+      }
+      persistState(true);
+      showToast('บันทึกการแก้ไขค่าบริการมาตรฐานแล้ว');
+    }
+
+    function deleteStandardService(srvId) {
+      appState.standardServices = (appState.standardServices || []).filter(s => s.id !== srvId);
+      persistState(true);
+      renderStandardServices();
+      showToast('ลบรายการค่าบริการมาตรฐานแล้ว');
+    }
+
+    function saveNewStandardService() {
+      const nameEl = document.getElementById('customFeeName');
+      const priceEl = document.getElementById('customFeePrice');
+      const name = nameEl.value.trim();
+      const price = Math.max(0, Number(priceEl.value) || 0);
+      if (!name) {
+        showToast('กรุณากรอกชื่อค่าบริการก่อนบันทึก');
+        return;
+      }
+      if (!Array.isArray(appState.standardServices)) {
+        appState.standardServices = [];
+      }
+      appState.standardServices.push({
+        id: 'srv-' + Date.now(),
+        name,
+        price
+      });
+      persistState(true);
+      nameEl.value = '';
+      priceEl.value = '';
+      renderStandardServices();
+      showToast(`เพิ่ม "${name}" เป็นปุ่มค่าบริการมาตรฐานเรียบร้อย`);
+    }
+
+    function renderStandardServices() {
+      const srvGrid = document.getElementById('standardServicesGrid');
+      const services = appState.standardServices || [];
+
+      if (services.length === 0) {
+        srvGrid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:14px; font-size:13px;">ยังไม่มีรายการค่าตรวจมาตรฐาน สามารถพิมพ์ชื่อและราคาด้านล่างแล้วกด "+ บันทึกเป็นปุ่มมาตรฐาน" ได้เลย</div>';
+        return;
+      }
+
+      if (isEditingStandardServices) {
+        srvGrid.innerHTML = services.map(s => `
+          <div class="pos-item-btn" style="cursor:default; border-color:var(--primary); background:#ffffff;">
+            <input type="text" class="form-control" style="padding:6px 8px; font-size:13px; font-weight:700;"
+              value="${escapeAttr(s.name)}"
+              onchange="updateStandardServiceField('${s.id}', 'name', this.value)" />
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:4px;">
+              <div style="display:flex; align-items:center; gap:4px;">
+                <span style="font-size:12px; color:var(--text-sub);">฿</span>
+                <input type="number" min="0" class="form-control" style="width:82px; padding:5px 8px; font-size:13px; font-weight:800; color:var(--primary-dark);"
+                  value="${s.price}"
+                  onchange="updateStandardServiceField('${s.id}', 'price', this.value)" />
+              </div>
+              <button type="button" class="btn btn-danger-soft btn-sm" style="padding:5px 9px;" onclick="deleteStandardService('${s.id}')">ลบ</button>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        srvGrid.innerHTML = services.map(s => `
+          <button type="button" class="pos-item-btn" onclick="addItemToCart({ name: '${escapeAttr(s.name)}', price: ${s.price}, cost: 0, type: 'service' })">
+            <div class="pos-item-name">${escapeHtml(s.name)}</div>
+            <div class="pos-item-meta"><span>บริการตรวจ</span><span>฿${Number(s.price).toLocaleString()}</span></div>
+          </button>
+        `).join('');
+      }
+    }
+
+    function renderBillingTab() {
+      renderStandardServices();
+
+      // Today's queue dropdown
+      const today = getTodayStr();
+      const todayApts = appState.appointments.filter(a => a.date === today);
+      const qSelect = document.getElementById('billQueueSelect');
+      qSelect.innerHTML = '<option value="">-- เลือกคนไข้ในคิววันนี้ หรือพิมพ์ชื่อด้านล่าง --</option>' +
+        todayApts.map(a => `<option value="${a.id}">${a.time} น. - ${escapeHtml(a.name)}</option>`).join('');
+
+      renderPOSMedicines();
+      renderBillCart();
+    }
+
+    function renderPOSMedicines() {
+      const q = (document.getElementById('posMedSearch').value || '').trim().toLowerCase();
+      const meds = appState.medications.filter(m => m.name.toLowerCase().includes(q));
+      const grid = document.getElementById('posMedicinesGrid');
+
+      grid.innerHTML = meds.map(m => {
+        const out = Number(m.stock) <= 0;
+        return `
+          <button type="button" class="pos-item-btn" ${out ? 'disabled' : ''} onclick="addMedToCart('${m.id}')">
+            <div class="pos-item-name">${escapeHtml(m.name)}</div>
+            <div class="pos-item-meta">
+              <span style="color:${Number(m.stock) <= Number(m.minStock) ? 'var(--accent)' : 'var(--text-sub)'};">เหลือ ${m.stock} ${escapeHtml(m.unit)}</span>
+              <span>฿${Number(m.price).toLocaleString()}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function onSelectQueueForBill(aptId) {
+      linkedAptIdForBill = aptId || null;
+      if (!aptId) return;
+      const apt = appState.appointments.find(a => a.id === aptId);
+      if (apt) {
+        document.getElementById('billPatientName').value = apt.name;
+      }
+    }
+
+    function addCustomService() {
+      const nameEl = document.getElementById('customFeeName');
+      const priceEl = document.getElementById('customFeePrice');
+      const name = nameEl.value.trim();
+      const price = Number(priceEl.value);
+      if (!name || price < 0) {
+        showToast('กรุณากรอกชื่อค่าบริการและราคาให้ถูกต้อง');
+        return;
+      }
+      addItemToCart({
+        name,
+        price,
+        baseUnitPrice: price,
+        cost: 0,
+        baseUnitCost: 0,
+        unitLabel: 'ครั้ง',
+        sellMode: 'unit',
+        isFree: price === 0,
+        itemNote: '',
+        type: 'service'
+      });
+      nameEl.value = '';
+      priceEl.value = '';
+    }
+
+    function addMedToCart(medId) {
+      const med = appState.medications.find(m => m.id === medId);
+      if (!med || Number(med.stock) <= 0) return;
+
+      const pillsPerUnit = Math.max(1, Number(med.pillsPerUnit) || 10);
+      const pillPrice = Number(med.pillPrice) > 0 ? Number(med.pillPrice) : Math.ceil(Number(med.price) / pillsPerUnit);
+      const pillCost = Number(med.cost) / pillsPerUnit;
+
+      const existing = billCart.find(i => i.medId === medId && i.sellMode === 'unit');
+      const currentQty = existing ? existing.qty : 0;
+      if (currentQty + 1 > Number(med.stock)) {
+        showToast(`ยา "${med.name}" มีในสต๊อกเพียง ${med.stock} ${med.unit}`);
+        return;
+      }
+      addItemToCart({
+        medId: med.id,
+        name: med.name,
+        price: Number(med.price),
+        baseUnitPrice: Number(med.price),
+        pillPrice,
+        cost: Number(med.cost),
+        baseUnitCost: Number(med.cost),
+        pillCost,
+        unitName: med.unit,
+        unitLabel: med.unit,
+        pillsPerUnit,
+        sellMode: 'unit', // 'unit' | 'pill'
+        isFree: false,
+        itemNote: '',
+        type: 'med'
+      });
+    }
+
+    function addItemToCart(item) {
+      const normalized = {
+        unitLabel: item.unitLabel || (item.type === 'service' ? 'ครั้ง' : 'หน่วย'),
+        baseUnitPrice: item.baseUnitPrice !== undefined ? item.baseUnitPrice : item.price,
+        baseUnitCost: item.baseUnitCost !== undefined ? item.baseUnitCost : (item.cost || 0),
+        sellMode: item.sellMode || 'unit',
+        isFree: Boolean(item.isFree),
+        itemNote: item.itemNote || '',
+        ...item
+      };
+      const existing = billCart.find(i =>
+        i.name === normalized.name &&
+        i.medId === normalized.medId &&
+        i.sellMode === normalized.sellMode &&
+        i.isFree === normalized.isFree
+      );
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        billCart.push({ ...normalized, qty: 1 });
+      }
+      renderBillCart();
+    }
+
+    function toggleCartItemSellMode(index) {
+      const item = billCart[index];
+      if (!item || item.type !== 'med') return;
+      if (item.sellMode === 'unit') {
+        item.sellMode = 'pill';
+        item.unitLabel = 'เม็ด';
+        item.price = item.isFree ? 0 : item.pillPrice;
+        item.cost = item.pillCost;
+      } else {
+        item.sellMode = 'unit';
+        item.unitLabel = item.unitName || 'หน่วย';
+        item.price = item.isFree ? 0 : item.baseUnitPrice;
+        item.cost = item.baseUnitCost;
+      }
+      renderBillCart();
+    }
+
+    function toggleCartItemFree(index) {
+      const item = billCart[index];
+      if (!item) return;
+      item.isFree = !item.isFree;
+      if (item.isFree) {
+        item.price = 0;
+      } else {
+        item.price = item.sellMode === 'pill' ? item.pillPrice : item.baseUnitPrice;
+      }
+      renderBillCart();
+    }
+
+    function updateCartItemPrice(index, newPrice) {
+      const item = billCart[index];
+      if (!item) return;
+      const val = Math.max(0, Number(newPrice) || 0);
+      item.price = val;
+      item.isFree = val === 0;
+      if (val > 0) {
+        if (item.sellMode === 'pill') item.pillPrice = val;
+        else item.baseUnitPrice = val;
+      }
+      renderBillCart();
+    }
+
+    function updateCartItemNote(index, noteText) {
+      if (billCart[index]) {
+        billCart[index].itemNote = noteText;
+      }
+    }
+
+    function updateCartQty(index, delta) {
+      const item = billCart[index];
+      if (!item) return;
+      if (delta > 0 && item.medId) {
+        const med = appState.medications.find(m => m.id === item.medId);
+        if (med) {
+          const nextQty = item.qty + delta;
+          const neededUnits = item.sellMode === 'pill' ? (nextQty / (item.pillsPerUnit || 10)) : nextQty;
+          if (neededUnits > Number(med.stock) + 0.0001) {
+            showToast(`สต๊อกคงเหลือสูงสุด ${med.stock} ${med.unit}`);
+            return;
+          }
+        }
+      }
+      item.qty += delta;
+      if (item.qty <= 0) {
+        billCart.splice(index, 1);
+      }
+      renderBillCart();
+    }
+
+    function clearBillCart() {
+      billCart = [];
+      linkedAptIdForBill = null;
+      document.getElementById('billPatientName').value = '';
+      document.getElementById('billQueueSelect').value = '';
+      const discInput = document.getElementById('billDiscountInput');
+      const noteInput = document.getElementById('billNoteInput');
+      if (discInput) discInput.value = '0';
+      if (noteInput) noteInput.value = '';
+      renderBillCart();
+    }
+
+    function renderBillCart() {
+      const list = document.getElementById('billCartList');
+      if (billCart.length === 0) {
+        list.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:28px 10px; font-size:13.5px;">ยังไม่มีรายการ กรุณากดเลือกค่าตรวจหรือยาด้านซ้าย</div>';
+      } else {
+        list.innerHTML = billCart.map((item, idx) => {
+          const lineTotal = item.isFree ? 0 : (item.price * item.qty);
+          const isMed = item.type === 'med';
+          const canSplitPill = isMed && (item.pillsPerUnit || 1) > 1;
+          return `
+            <div class="bill-line">
+              <div class="bill-line-top">
+                <div style="flex:1; min-width:0;">
+                  <div style="font-weight:700; font-size:14px;">
+                    ${escapeHtml(item.name)}
+                    ${item.isFree ? '<span class="badge badge-low" style="margin-left:4px;">ให้ฟรี</span>' : ''}
+                  </div>
+                  <div style="font-size:12px; color:var(--text-sub); display:flex; align-items:center; gap:6px; margin-top:2px;">
+                    <span>ราคาต่อ${escapeHtml(item.unitLabel)}:</span>
+                    <input type="number" min="0" step="0.5" value="${item.price}"
+                      style="width:68px; padding:2px 6px; border:1px solid var(--border); border-radius:6px; font-size:12px; font-weight:700;"
+                      onchange="updateCartItemPrice(${idx}, this.value)" />
+                    <span>บาท</span>
+                  </div>
+                </div>
+                <div class="qty-stepper">
+                  <button type="button" onclick="updateCartQty(${idx}, -1)">-</button>
+                  <span style="min-width:34px; text-align:center; font-weight:800; font-size:13px;">${item.qty} ${escapeHtml(item.unitLabel)}</span>
+                  <button type="button" onclick="updateCartQty(${idx}, 1)">+</button>
+                </div>
+                <div style="font-weight:800; min-width:68px; text-align:right; color:${item.isFree ? 'var(--accent)' : 'inherit'};">
+                  ${item.isFree ? 'ฟรี (฿0)' : '฿' + lineTotal.toLocaleString()}
+                </div>
+              </div>
+
+              <div class="bill-line-controls">
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                  ${canSplitPill ? `
+                    <button type="button" class="pill-toggle ${item.sellMode === 'pill' ? 'active-unit' : ''}" onclick="toggleCartItemSellMode(${idx})">
+                      ${item.sellMode === 'pill' ? '💊 จ่ายเป็นเม็ด (คลิกกลับเป็น' + escapeHtml(item.unitName) + ')' : '💊 แบ่งจ่ายเป็นเม็ด (฿' + item.pillPrice + '/เม็ด)'}
+                    </button>
+                  ` : ''}
+                  <button type="button" class="pill-toggle ${item.isFree ? 'active-free' : ''}" onclick="toggleCartItemFree(${idx})">
+                    ${item.isFree ? '🎁 ให้ฟรีอยู่ (คลิกคิดเงิน)' : '🎁 ให้ฟรี (฿0)'}
+                  </button>
+                </div>
+                <input type="text" value="${escapeAttr(item.itemNote || '')}"
+                  placeholder="ระบุวิธีใช้ยา / หมายเหตุรายการนี้..."
+                  style="flex:1; min-width:150px; padding:4px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px; background:var(--surface-alt);"
+                  oninput="updateCartItemNote(${idx}, this.value)" />
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const subtotal = billCart.reduce((sum, i) => sum + (i.isFree ? 0 : (i.price * i.qty)), 0);
+      const cost = Math.round(billCart.reduce((sum, i) => sum + ((i.cost || 0) * i.qty), 0) * 100) / 100;
+
+      const rawDisc = Math.max(0, Number(document.getElementById('billDiscountInput')?.value) || 0);
+      const discType = document.getElementById('billDiscountType')?.value || 'baht';
+      let discountAmount = discType === 'percent' ? Math.round((subtotal * Math.min(100, rawDisc)) / 100) : rawDisc;
+      discountAmount = Math.min(subtotal, discountAmount);
+
+      const grandTotal = Math.max(0, subtotal - discountAmount);
+      const profit = Math.round((grandTotal - cost) * 100) / 100;
+
+      const discRow = document.getElementById('billDiscountSummaryRow');
+      if (discRow) {
+        discRow.style.display = discountAmount > 0 ? 'flex' : 'none';
+        document.getElementById('billDiscountDisplay').textContent = `-฿${discountAmount.toLocaleString()}`;
+      }
+
+      document.getElementById('billTotalCostDisplay').textContent = `฿${cost.toLocaleString()}`;
+      document.getElementById('billNetProfitDisplay').textContent = `฿${profit.toLocaleString()}`;
+      document.getElementById('billGrandTotalDisplay').textContent = `฿${grandTotal.toLocaleString()}`;
+    }
+
+    function setPaymentMethod(method) {
+      selectedPaymentMethod = method;
+      document.getElementById('payCashBtn').classList.toggle('selected', method === 'cash');
+      document.getElementById('payTransferBtn').classList.toggle('selected', method === 'transfer');
+    }
+
+    function checkoutBill() {
+      const patientName = document.getElementById('billPatientName').value.trim();
+      if (!patientName) {
+        showToast('กรุณาระบุชื่อคนไข้ก่อนบันทึกบิล');
+        return;
+      }
+      if (billCart.length === 0) {
+        showToast('กรุณาเพิ่มรายการตรวจหรือยาอย่างน้อย 1 รายการ');
+        return;
+      }
+
+      // Deduct medication stock (proportional if sold by pill)
+      billCart.forEach(item => {
+        if (item.medId) {
+          const med = appState.medications.find(m => m.id === item.medId);
+          if (med) {
+            const deductUnits = item.sellMode === 'pill'
+              ? (item.qty / (item.pillsPerUnit || 10))
+              : item.qty;
+            const remaining = Math.max(0, Number(med.stock) - deductUnits);
+            med.stock = Math.round(remaining * 100) / 100;
+          }
+        }
+      });
+
+      // Mark appointment completed if linked
+      if (linkedAptIdForBill) {
+        const apt = appState.appointments.find(a => a.id === linkedAptIdForBill);
+        if (apt) apt.status = 'completed';
+      }
+
+      const now = new Date();
+      const todayStr = getTodayStr();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const subtotal = billCart.reduce((sum, i) => sum + (i.isFree ? 0 : (i.price * i.qty)), 0);
+      const cost = Math.round(billCart.reduce((sum, i) => sum + ((i.cost || 0) * i.qty), 0) * 100) / 100;
+
+      const rawDisc = Math.max(0, Number(document.getElementById('billDiscountInput')?.value) || 0);
+      const discType = document.getElementById('billDiscountType')?.value || 'baht';
+      let discountAmount = discType === 'percent' ? Math.round((subtotal * Math.min(100, rawDisc)) / 100) : rawDisc;
+      discountAmount = Math.min(subtotal, discountAmount);
+
+      const grandTotal = Math.max(0, subtotal - discountAmount);
+      const note = (document.getElementById('billNoteInput')?.value || '').trim();
+      const billNo = `INV-${todayStr.replace(/-/g, '').slice(2)}-${String(appState.bills.length + 1).padStart(3, '0')}`;
+
+      const newBill = {
+        id: 'bill-' + Date.now(),
+        billNo,
+        date: todayStr,
+        time: timeStr,
+        patientName,
+        items: JSON.parse(JSON.stringify(billCart)),
+        subtotal,
+        discountAmount,
+        total: grandTotal,
+        cost,
+        profit: Math.round((grandTotal - cost) * 100) / 100,
+        method: selectedPaymentMethod,
+        note
+      };
+
+      appState.bills.unshift(newBill);
+
+      persistState(true);
+      clearBillCart();
+      renderBillingTab();
+      updateLowStockBadge();
+      showToast(`บันทึกบิล ${billNo} เรียบร้อย! เปิดหน้าใบเสร็จพร้อมพิมพ์`);
+      openReceiptModal(newBill.id);
+    }
+
+    // ========================================================================
+    // 6. TAB 3: MEDICATION STOCK & COST
+    // ========================================================================
+    function updateLowStockBadge() {
+      const lowCount = appState.medications.filter(m => Number(m.stock) <= Number(m.minStock)).length;
+      const badge = document.getElementById('lowStockNavBadge');
+      if (lowCount > 0) {
+        badge.style.display = 'inline-block';
+        badge.textContent = lowCount;
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function renderStockTable() {
+      const q = (document.getElementById('stockSearchInput').value || '').trim().toLowerCase();
+      const tbody = document.getElementById('stockTableBody');
+      const meds = appState.medications.filter(m => m.name.toLowerCase().includes(q));
+
+      tbody.innerHTML = meds.map(m => {
+        const cost = Number(m.cost);
+        const price = Number(m.price);
+        const pillsPerUnit = Math.max(1, Number(m.pillsPerUnit) || 10);
+        const pillPrice = Number(m.pillPrice) > 0 ? Number(m.pillPrice) : Math.ceil(price / pillsPerUnit);
+        const profit = price - cost;
+        const isLow = Number(m.stock) <= Number(m.minStock);
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(m.name)}</strong></td>
+            <td>${escapeHtml(m.unit)} <span style="font-size:12px; color:var(--text-sub);">(${pillsPerUnit} เม็ด/${escapeHtml(m.unit)})</span></td>
+            <td>฿${cost.toLocaleString()}</td>
+            <td>
+              <div style="font-weight:800; color:var(--primary-dark);">฿${price.toLocaleString()} / ${escapeHtml(m.unit)}</div>
+              ${pillsPerUnit > 1 ? `<div style="font-size:12px; color:var(--sky);">แบ่งเม็ด: ฿${pillPrice.toLocaleString()} / เม็ด</div>` : ''}
+            </td>
+            <td style="color:var(--emerald); font-weight:700;">+฿${profit.toLocaleString()}</td>
+            <td>
+              <span class="badge ${isLow ? 'badge-low' : 'badge-ok'}">
+                ${m.stock} ${escapeHtml(m.unit)} ${isLow ? '(ใกล้หมด)' : ''}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-soft btn-sm" onclick="quickRestock('${m.id}', 10)">+10</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="openMedModal('${m.id}')">แก้ไข</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      updateLowStockBadge();
+    }
+
+    function quickRestock(medId, qty) {
+      const med = appState.medications.find(m => m.id === medId);
+      if (!med) return;
+      med.stock = Math.round((Number(med.stock) + qty) * 100) / 100;
+      persistState(true);
+      renderStockTable();
+      showToast(`เติมสต๊อก "${med.name}" +${qty} ${med.unit} แล้ว`);
+    }
+
+    function openMedModal(editId = null) {
+      document.getElementById('medIdInput').value = editId || '';
+      document.getElementById('medModalTitle').textContent = editId ? 'แก้ไขข้อมูลยา & ราคาต้นทุน' : 'เพิ่มรายการยาใหม่';
+
+      if (editId) {
+        const m = appState.medications.find(x => x.id === editId);
+        if (m) {
+          document.getElementById('medNameInput').value = m.name;
+          document.getElementById('medUnitInput').value = m.unit;
+          document.getElementById('medPillsPerUnitInput').value = m.pillsPerUnit || 10;
+          document.getElementById('medMinStockInput').value = m.minStock;
+          document.getElementById('medCostInput').value = m.cost;
+          document.getElementById('medPriceInput').value = m.price;
+          document.getElementById('medPillPriceInput').value = m.pillPrice || '';
+          document.getElementById('medStockInput').value = m.stock;
+        }
+      } else {
+        document.getElementById('medNameInput').value = '';
+        document.getElementById('medUnitInput').value = 'แผง';
+        document.getElementById('medPillsPerUnitInput').value = '10';
+        document.getElementById('medMinStockInput').value = '10';
+        document.getElementById('medCostInput').value = '';
+        document.getElementById('medPriceInput').value = '';
+        document.getElementById('medPillPriceInput').value = '';
+        document.getElementById('medStockInput').value = '20';
+      }
+
+      document.getElementById('medModal').classList.add('open');
+    }
+
+    function saveMedication(e) {
+      e.preventDefault();
+      const editId = document.getElementById('medIdInput').value;
+      const pillsPerUnit = Math.max(1, Number(document.getElementById('medPillsPerUnitInput').value) || 10);
+      const price = Number(document.getElementById('medPriceInput').value) || 0;
+      const rawPillPrice = Number(document.getElementById('medPillPriceInput').value);
+
+      const record = {
+        id: editId || 'med-' + Date.now(),
+        name: document.getElementById('medNameInput').value.trim(),
+        unit: document.getElementById('medUnitInput').value,
+        pillsPerUnit,
+        minStock: Number(document.getElementById('medMinStockInput').value) || 5,
+        cost: Number(document.getElementById('medCostInput').value) || 0,
+        price,
+        pillPrice: rawPillPrice > 0 ? rawPillPrice : Math.ceil(price / pillsPerUnit),
+        stock: Number(document.getElementById('medStockInput').value) || 0
+      };
+
+      if (editId) {
+        const idx = appState.medications.findIndex(m => m.id === editId);
+        if (idx > -1) appState.medications[idx] = record;
+      } else {
+        appState.medications.push(record);
+      }
+
+      persistState(true);
+      closeModal('medModal');
+      renderStockTable();
+      showToast(editId ? 'อัปเดตข้อมูลยาเรียบร้อย' : 'เพิ่มรายการยาเข้าคลังเรียบร้อย');
+    }
+
+    // ========================================================================
+    // 7. TAB 4: BACK-OFFICE, CASH DRAWER, CANVAS CHART & EXPORTS
+    // ========================================================================
+    function initBackOfficeFilters() {
+      const dateInput = document.getElementById('reportDateInput');
+      if (!dateInput.value) dateInput.value = getTodayStr();
+
+      const yearSelect = document.getElementById('reportYearSelect');
+      if (yearSelect.options.length === 0) {
+        const currYear = new Date().getFullYear();
+        for (let y = currYear - 2; y <= currYear + 1; y++) {
+          const opt = document.createElement('option');
+          opt.value = String(y);
+          opt.textContent = `พ.ศ. ${y + 543}`;
+          if (y === currYear) opt.selected = true;
+          yearSelect.appendChild(opt);
+        }
+      }
+    }
+
+    function renderBackOffice() {
+      initBackOfficeFilters();
+      const reportDate = document.getElementById('reportDateInput').value || getTodayStr();
+      const reportYear = Number(document.getElementById('reportYearSelect').value) || new Date().getFullYear();
+
+      const dayBills = appState.bills.filter(b => b.date === reportDate);
+      const activeDayBills = dayBills.filter(b => !b.isVoided);
+      const voidedCount = dayBills.length - activeDayBills.length;
+
+      const dailyRev = activeDayBills.reduce((s, b) => s + Number(b.total), 0);
+      const dailyCash = activeDayBills.filter(b => b.method === 'cash').reduce((s, b) => s + Number(b.total), 0);
+      const dailyTransfer = activeDayBills.filter(b => b.method !== 'cash').reduce((s, b) => s + Number(b.total), 0);
+      const dailyCost = activeDayBills.reduce((s, b) => s + Number(b.cost || 0), 0);
+      const dailyProfit = dailyRev - dailyCost;
+
+      document.getElementById('kpiDailyRevenue').textContent = `฿${dailyRev.toLocaleString()}`;
+      document.getElementById('kpiDailyBills').textContent = voidedCount > 0
+        ? `${activeDayBills.length} บิล (ยกเลิก ${voidedCount})`
+        : `${activeDayBills.length} บิล`;
+      document.getElementById('kpiDailyCash').textContent = `฿${dailyCash.toLocaleString()}`;
+      document.getElementById('kpiDailyTransfer').textContent = `฿${dailyTransfer.toLocaleString()}`;
+      document.getElementById('kpiDailyProfit').textContent = `฿${dailyProfit.toLocaleString()}`;
+      document.getElementById('kpiDailyCost').textContent = `ต้นทุนยา ฿${dailyCost.toLocaleString()}`;
+
+      // Cash Drawer Calculation
+      if (!appState.cashDrawerByDate[reportDate]) {
+        appState.cashDrawerByDate[reportDate] = { openingCash: 2000, actualCash: '' };
+      }
+      const drawer = appState.cashDrawerByDate[reportDate];
+      const openingInput = document.getElementById('openingCashInput');
+      const actualInput = document.getElementById('actualCashInput');
+
+      if (document.activeElement !== openingInput) {
+        openingInput.value = drawer.openingCash;
+      }
+      if (document.activeElement !== actualInput) {
+        actualInput.value = drawer.actualCash;
+      }
+
+      const opening = Number(drawer.openingCash) || 0;
+      const expected = opening + dailyCash;
+      document.getElementById('expectedCashDisplay').textContent = `฿${expected.toLocaleString()}`;
+      document.getElementById('expectedCashFormula').textContent = `เงินตั้งต้น ฿${opening.toLocaleString()} + รายรับเงินสด ฿${dailyCash.toLocaleString()}`;
+
+      const diffEl = document.getElementById('cashDiffBadge');
+      if (drawer.actualCash === '' || drawer.actualCash === null || drawer.actualCash === undefined) {
+        diffEl.textContent = 'กรอกยอดนับจริงเพื่อตรวจสอบส่วนต่าง';
+        diffEl.style.color = 'var(--text-sub)';
+      } else {
+        const actual = Number(drawer.actualCash);
+        const diff = actual - expected;
+        if (diff === 0) {
+          diffEl.textContent = '✓ ยอดเงินสดในเก๊ะตรงเป๊ะ 100%';
+          diffEl.style.color = 'var(--emerald)';
+        } else if (diff > 0) {
+          diffEl.textContent = `▲ เงินสดเกินมา +฿${diff.toLocaleString()}`;
+          diffEl.style.color = 'var(--sky)';
+        } else {
+          diffEl.textContent = `▼ เงินสดขาดไป -฿${Math.abs(diff).toLocaleString()}`;
+          diffEl.style.color = 'var(--accent)';
+        }
+      }
+
+      // Daily Bills History Table
+      const tbody = document.getElementById('dailyBillsTableBody');
+      if (dayBills.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">ไม่มีรายการบิลในวันที่เลือก</td></tr>';
+      } else {
+        tbody.innerHTML = dayBills.map(b => {
+          const isVoided = Boolean(b.isVoided);
+          const itemDesc = (b.items || []).map(i => {
+            const unitTxt = i.unitLabel ? ` ${i.unitLabel}` : '';
+            const freeTxt = i.isFree ? ' (ฟรี)' : '';
+            return `${i.name} x${i.qty}${unitTxt}${freeTxt}`;
+          }).join(', ');
+          return `
+            <tr style="${isVoided ? 'background:#fff1f2; opacity:0.82;' : ''}">
+              <td>
+                <div style="${isVoided ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${escapeHtml(b.time)} น.</div>
+                <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(b.billNo || '')}</div>
+              </td>
+              <td>
+                <strong style="${isVoided ? 'text-decoration:line-through; color:var(--text-sub);' : ''}">${escapeHtml(b.patientName)}</strong>
+                ${isVoided ? `<div><span class="badge badge-low">ยกเลิก (${escapeHtml(b.voidReason || 'คีย์บิลผิด')})</span></div>` : ''}
+              </td>
+              <td style="font-size:13px; color:var(--text-sub); ${isVoided ? 'text-decoration:line-through;' : ''}">
+                ${escapeHtml(itemDesc)}
+                ${b.note ? `<div style="font-size:11.5px; color:var(--primary-dark);">หมายเหตุ: ${escapeHtml(b.note)}</div>` : ''}
+              </td>
+              <td>
+                ${isVoided
+                  ? '<span class="badge badge-low">หักยอดแล้ว</span>'
+                  : `<span class="badge ${b.method === 'cash' ? 'badge-ok' : 'badge-info'}">${b.method === 'cash' ? 'เงินสด' : 'โอนเงิน'}</span>`}
+              </td>
+              <td style="font-weight:800; ${isVoided ? 'text-decoration:line-through; color:var(--accent);' : ''}">
+                ฿${Number(b.total).toLocaleString()}
+              </td>
+              <td style="font-weight:700; ${isVoided ? 'text-decoration:line-through; color:var(--text-muted);' : 'color:var(--emerald);'}">
+                ${isVoided ? '฿0' : '+฿' + Number(b.profit).toLocaleString()}
+              </td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-soft btn-sm" onclick="openReceiptModal('${b.id}')">🖨 ดู/พิมพ์</button>
+                  ${!isVoided ? `<button type="button" class="btn btn-danger-soft btn-sm" onclick="openVoidBillModal('${b.id}')">ยกเลิกบิล</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      drawMonthlyChart(reportYear);
+    }
+
+    function openVoidBillModal(billId) {
+      const bill = appState.bills.find(b => b.id === billId);
+      if (!bill || bill.isVoided) return;
+      voidingBillId = billId;
+      document.getElementById('voidReasonInput').value = 'คีย์บิลผิด';
+      document.getElementById('voidRestockCheck').checked = true;
+      document.getElementById('voidBillSummary').innerHTML = `
+        <div><strong>เลขที่บิล:</strong> ${escapeHtml(bill.billNo || bill.id)} (${escapeHtml(bill.time)} น.)</div>
+        <div><strong>คนไข้:</strong> ${escapeHtml(bill.patientName)}</div>
+        <div><strong>ยอดเงินที่จะหักออกจากรายรับ:</strong> <span style="color:var(--accent); font-weight:800;">฿${Number(bill.total).toLocaleString()}</span> (${bill.method === 'cash' ? 'เงินสดในเก๊ะ' : 'โอนเงิน'})</div>
+      `;
+      document.getElementById('voidBillModal').classList.add('open');
+    }
+
+    function confirmVoidBill() {
+      const bill = appState.bills.find(b => b.id === voidingBillId);
+      if (!bill || bill.isVoided) return;
+
+      const reason = (document.getElementById('voidReasonInput').value || '').trim() || 'คีย์บิลผิด';
+      const shouldRestock = document.getElementById('voidRestockCheck').checked;
+
+      bill.isVoided = true;
+      bill.voidReason = reason;
+      bill.voidedAt = new Date().toISOString();
+
+      if (shouldRestock && Array.isArray(bill.items)) {
+        bill.items.forEach(item => {
+          if (item.medId) {
+            const med = appState.medications.find(m => m.id === item.medId);
+            if (med) {
+              const returnUnits = item.sellMode === 'pill'
+                ? (Number(item.qty) / (item.pillsPerUnit || 10))
+                : Number(item.qty);
+              med.stock = Math.round((Number(med.stock) + returnUnits) * 100) / 100;
+            }
+          }
+        });
+      }
+
+      persistState(true);
+      closeModal('voidBillModal');
+      voidingBillId = null;
+      updateLowStockBadge();
+      renderBackOffice();
+      showToast(`ยกเลิกบิล ${bill.billNo || ''} และหักยอดออกจากรายรับเรียบร้อยแล้ว`);
+    }
+
+    function saveCashDrawerSettings() {
+      const reportDate = document.getElementById('reportDateInput').value || getTodayStr();
+      const opening = document.getElementById('openingCashInput').value;
+      const actual = document.getElementById('actualCashInput').value;
+      appState.cashDrawerByDate[reportDate] = {
+        openingCash: opening === '' ? 0 : Number(opening),
+        actualCash: actual
+      };
+      persistState(true);
+      renderBackOffice();
+    }
+
+    function getMonthlyAggregates(year) {
+      const months = Array.from({ length: 12 }, (_, idx) => ({
+        monthIdx: idx,
+        label: THAI_MONTHS_SHORT[idx],
+        fullLabel: THAI_MONTHS[idx],
+        revenue: 0,
+        cost: 0,
+        profit: 0
+      }));
+
+      appState.bills.forEach(b => {
+        if (!b.date || b.isVoided) return;
+        const [by, bm] = b.date.split('-').map(Number);
+        if (by === year && bm >= 1 && bm <= 12) {
+          const m = months[bm - 1];
+          m.revenue += Number(b.total) || 0;
+          m.cost += Number(b.cost) || 0;
+          m.profit += Number(b.profit) || 0;
+        }
+      });
+
+      return months;
+    }
+
+    function drawMonthlyChart(year) {
+      const canvas = document.getElementById('monthlyChart');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(rect.width || 600, 320);
+      const height = 290;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const data = getMonthlyAggregates(year);
+
+      // Update MoM Growth & Best Month summary badges
+      const nowMonth = new Date().getMonth();
+      const currRev = data[nowMonth].revenue;
+      const prevRev = nowMonth > 0 ? data[nowMonth - 1].revenue : 0;
+      const momEl = document.getElementById('momGrowthSummary');
+      if (prevRev > 0) {
+        const pct = (((currRev - prevRev) / prevRev) * 100).toFixed(1);
+        const isUp = Number(pct) >= 0;
+        momEl.innerHTML = `เดือนปัจจุบัน (${THAI_MONTHS_SHORT[nowMonth]}): <strong>฿${currRev.toLocaleString()}</strong> (<span style="color:${isUp ? 'var(--emerald)' : 'var(--accent)'}; font-weight:800;">${isUp ? '▲ +' : '▼ '}${pct}%</span> เทียบเดือนก่อนหน้า)`;
+      } else {
+        momEl.innerHTML = `ยอดรวมทั้งปี พ.ศ. ${year + 543}: <strong>฿${data.reduce((s, d) => s + d.revenue, 0).toLocaleString()}</strong>`;
+      }
+
+      const best = [...data].sort((a, b) => b.revenue - a.revenue)[0];
+      document.getElementById('bestMonthBadge').textContent = best && best.revenue > 0
+        ? `🏆 เดือนยอดสูงสุด: ${best.fullLabel} (฿${best.revenue.toLocaleString()})`
+        : 'ยังไม่มีข้อมูลยอดขายรายเดือน';
+
+      // Clear canvas
+      ctx.clearRect(0, 0, width, height);
+
+      const padLeft = 56;
+      const padRight = 18;
+      const padTop = 36;
+      const padBottom = 38;
+      const chartW = width - padLeft - padRight;
+      const chartH = height - padTop - padBottom;
+
+      const maxVal = Math.max(1000, ...data.map(d => d.revenue));
+      const stepCount = 4;
+
+      // Legend at top
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#0d9488';
+      ctx.fillRect(padLeft, 10, 12, 12);
+      ctx.fillStyle = '#334155';
+      ctx.fillText('รายรับรวม', padLeft + 18, 20);
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(padLeft + 92, 10, 12, 12);
+      ctx.fillStyle = '#334155';
+      ctx.fillText('ต้นทุนยา', padLeft + 110, 20);
+
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(padLeft + 178, 16);
+      ctx.lineTo(padLeft + 196, 16);
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.fillText('กำไรสุทธิ', padLeft + 202, 20);
+
+      // Horizontal Gridlines & Y-Axis Labels
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= stepCount; i++) {
+        const val = Math.round((maxVal / stepCount) * i);
+        const y = padTop + chartH - (chartH * (i / stepCount));
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.fillText(val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val), padLeft - 8, y + 4);
+      }
+
+      // Bars for Revenue & Cost
+      const groupW = chartW / 12;
+      const barW = Math.min(16, groupW * 0.34);
+      const profitPoints = [];
+
+      data.forEach((d, idx) => {
+        const centerX = padLeft + groupW * idx + groupW / 2;
+
+        // Revenue Bar
+        const revH = (d.revenue / maxVal) * chartH;
+        const revY = padTop + chartH - revH;
+        ctx.fillStyle = '#0d9488';
+        ctx.fillRect(centerX - barW - 1, revY, barW, revH);
+
+        // Cost Bar
+        const costH = (d.cost / maxVal) * chartH;
+        const costY = padTop + chartH - costH;
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(centerX + 1, costY, barW, costH);
+
+        // Profit point
+        const profH = (Math.max(0, d.profit) / maxVal) * chartH;
+        profitPoints.push({ x: centerX, y: padTop + chartH - profH });
+
+        // X-Axis Month Label
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 11.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.label, centerX, padTop + chartH + 20);
+      });
+
+      // Net Profit Line
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      profitPoints.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      // Profit Dots
+      profitPoints.forEach(pt => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+
+    // ========================================================================
+    // 8. EXPORT & BACKUP / RESTORE FUNCTIONS
+    // ========================================================================
+    function exportFullJSON() {
+      const payload = {
+        clinic: 'คลินิกสูตินรีเวชแพทย์รักชาย',
+        exportedAt: new Date().toISOString(),
+        data: appState
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      triggerDownload(blob, `Rakchai_OBGYN_Backup_${getTodayStr()}.json`);
+      showToast('สำรองข้อมูลทั้งหมด (.JSON) ลงเครื่องเรียบร้อยแล้ว');
+    }
+
+    function importFullJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const imported = parsed.data ? parsed.data : parsed;
+          if (!imported.appointments || !imported.medications || !imported.bills) {
+            showToast('ไฟล์สำรองข้อมูลไม่ถูกต้อง');
+            return;
+          }
+          appState = imported;
+          persistState(true);
+          renderAll();
+          showToast('กู้คืนข้อมูลจากไฟล์สำรองเรียบร้อยแล้ว!');
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ JSON ได้');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportBillsCSV() {
+      const headers = ['วันที่', 'เวลา', 'เลขที่บิล', 'สถานะ', 'ชื่อคนไข้', 'รายการ', 'ช่องทางชำระ', 'ยอดรวม(บาท)', 'ต้นทุนยา(บาท)', 'กำไรสุทธิ(บาท)'];
+      const rows = appState.bills.map(b => {
+        const itemsText = (b.items || []).map(i => `${i.name} x${i.qty}`).join(' | ');
+        const statusText = b.isVoided ? `ยกเลิก (${b.voidReason || 'คีย์บิลผิด'})` : 'ปกติ';
+        return [
+          b.date,
+          b.time,
+          b.billNo || '',
+          `"${statusText}"`,
+          `"${(b.patientName || '').replace(/"/g, '""')}"`,
+          `"${itemsText.replace(/"/g, '""')}"`,
+          b.method === 'cash' ? 'เงินสด' : 'โอนเงิน',
+          b.isVoided ? 0 : b.total,
+          b.isVoided ? 0 : (b.cost || 0),
+          b.isVoided ? 0 : (b.profit || 0)
+        ].join(',');
+      });
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      triggerDownload(blob, `Rakchai_Clinic_Report_${getTodayStr()}.csv`);
+      showToast('ส่งออกตารางรายงาน (.CSV) เรียบร้อยแล้ว');
+    }
+
+    function exportSummaryPNG() {
+      const reportDate = document.getElementById('reportDateInput').value || getTodayStr();
+      const dayBills = appState.bills.filter(b => b.date === reportDate && !b.isVoided);
+      const rev = dayBills.reduce((s, b) => s + Number(b.total), 0);
+      const cash = dayBills.filter(b => b.method === 'cash').reduce((s, b) => s + Number(b.total), 0);
+      const transfer = dayBills.filter(b => b.method !== 'cash').reduce((s, b) => s + Number(b.total), 0);
+      const profit = dayBills.reduce((s, b) => s + Number(b.profit || 0), 0);
+      const drawer = appState.cashDrawerByDate[reportDate] || { openingCash: 2000 };
+      const expectedCash = (Number(drawer.openingCash) || 0) + cash;
+
+      const c = document.createElement('canvas');
+      c.width = 720;
+      c.height = 540;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(0, 0, c.width, 110);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('คลินิกสูตินรีเวชแพทย์รักชาย', 32, 52);
+      ctx.font = '16px sans-serif';
+      ctx.fillText(`สรุปยอดประจำวันที่ ${reportDate} (${dayBills.length} บิล)`, 32, 84);
+
+      const lines = [
+        ['รายรับรวมทั้งหมด:', `฿${rev.toLocaleString()}`, '#0f172a'],
+        ['รับชำระเงินสด (เข้าเก๊ะ):', `฿${cash.toLocaleString()}`, '#059669'],
+        ['รับชำระโอนเงิน / PromptPay:', `฿${transfer.toLocaleString()}`, '#0284c7'],
+        ['กำไรสุทธิหลังหักต้นทุนยา:', `฿${profit.toLocaleString()}`, '#0f766e'],
+        ['เงินสดตั้งต้นในเก๊ะ:', `฿${Number(drawer.openingCash || 0).toLocaleString()}`, '#475569'],
+        ['เงินสดที่ควรเหลือในเก๊ะหลังปิดร้าน:', `฿${expectedCash.toLocaleString()}`, '#e11d48']
+      ];
+
+      let y = 165;
+      lines.forEach(([label, val, color]) => {
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, 36, y);
+
+        ctx.fillStyle = color;
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(val, c.width - 36, y);
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(36, y + 16);
+        ctx.lineTo(c.width - 36, y + 16);
+        ctx.stroke();
+        y += 56;
+      });
+
+      c.toBlob(blob => {
+        if (blob) {
+          triggerDownload(blob, `Rakchai_Summary_${reportDate}.png`);
+          showToast('บันทึกรูปภาพสรุปยอด (.PNG) เรียบร้อยแล้ว');
+        }
+      });
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // ========================================================================
+    // 8B. RECEIPT PRINT PREVIEW & CLEAR DATA FUNCTIONS
+    // ========================================================================
+    function setReceiptPaperSize(size) {
+      printerConfig.paperSize = size;
+      const paper = document.getElementById('receiptPaperContent');
+      paper.classList.remove('paper-58mm', 'paper-80mm');
+      if (size === '58mm') paper.classList.add('paper-58mm');
+      if (size === '80mm') paper.classList.add('paper-80mm');
+
+      document.getElementById('paperBtn58').classList.toggle('active', size === '58mm');
+      document.getElementById('paperBtn80').classList.toggle('active', size === '80mm');
+      document.getElementById('paperBtnA4').classList.toggle('active', size === 'a4');
+    }
+
+    function updatePrinterStatusUI() {
+      const badge = document.getElementById('printerStatusBadge');
+      const btn = document.getElementById('btnConnectPrinter');
+      if (!badge || !btn) return;
+      if (printerConfig.connectedName) {
+        badge.classList.add('connected');
+        badge.textContent = `● เชื่อมต่อแล้ว: ${printerConfig.connectedName}`;
+        btn.textContent = '🔄 เปลี่ยนเครื่องพิมพ์';
+      } else {
+        badge.classList.remove('connected');
+        badge.textContent = '● พร้อมพิมพ์ผ่านแอป POS / AirPrint';
+        btn.textContent = '🔗 เชื่อมต่อเครื่องพิมพ์';
+      }
+    }
+
+    async function connectBluetoothPrinter() {
+      // Try Web Bluetooth API first (Chrome / Android / Bluefy on iPad)
+      if (navigator.bluetooth) {
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455']
+          });
+          printerConfig.btDevice = device;
+          printerConfig.connectedName = device.name || 'Bluetooth Thermal Printer';
+          updatePrinterStatusUI();
+          showToast(`เชื่อมต่อเครื่องพิมพ์ "${printerConfig.connectedName}" สำเร็จ!`);
+          return;
+        } catch (err) {
+          if (err && err.name === 'NotFoundError') return;
+        }
+      }
+
+      // Fallback for iPad Safari: Set Thermal Printer profile / RawBT bridge
+      printerConfig.connectedName = `Thermal POS (${printerConfig.paperSize})`;
+      updatePrinterStatusUI();
+      showToast('ตั้งค่าโหมดเครื่องพิมพ์ใบเสร็จความร้อนเรียบร้อย (กดปุ่มพิมพ์ POS ได้เลย)');
+    }
+
+    function buildPlainReceiptText(b) {
+      const line = '--------------------------------';
+      let txt = '';
+      txt += 'คลินิกสูตินรีเวชแพทย์รักชาย\n';
+      txt += 'ใบเสร็จรับเงิน / รายการตรวจและยา\n';
+      txt += `${line}\n`;
+      txt += `เลขที่: ${b.billNo || b.id}\n`;
+      txt += `วันที่: ${b.date} ${b.time} น.\n`;
+      txt += `คนไข้: ${b.patientName}\n`;
+      txt += `ชำระโดย: ${b.method === 'cash' ? 'เงินสด' : 'โอนเงิน'}\n`;
+      txt += `${line}\n`;
+      (b.items || []).forEach(item => {
+        const lineTotal = item.isFree ? 0 : (Number(item.price) * Number(item.qty));
+        const priceStr = item.isFree ? 'ฟรี (0)' : `${lineTotal.toLocaleString()} บ.`;
+        txt += `${item.name}\n`;
+        txt += `  ${item.qty} ${item.unitLabel || ''}   ${priceStr}\n`;
+        if (item.itemNote) {
+          txt += `  * ${item.itemNote}\n`;
+        }
+      });
+      txt += `${line}\n`;
+      if (Number(b.discountAmount) > 0) {
+        txt += `รวมเงิน: ${Number(b.subtotal || b.total).toLocaleString()} บาท\n`;
+        txt += `ส่วนลด: -${Number(b.discountAmount).toLocaleString()} บาท\n`;
+      }
+      txt += `ยอดชำระสุทธิ: ${Number(b.total).toLocaleString()} บาท\n`;
+      if (b.note) {
+        txt += `หมายเหตุ: ${b.note}\n`;
+      }
+      txt += `${line}\n`;
+      txt += 'ขอบคุณที่ใช้บริการค่ะ/ครับ\n\n\n';
+      return txt;
+    }
+
+    function printThermalPOS() {
+      if (!activeReceiptBill) return;
+      const receiptText = buildPlainReceiptText(activeReceiptBill);
+
+      // Copy receipt text to clipboard for instant paste in iPad POS Printer apps
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = receiptText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+
+      // Try RawBT / POS Printer URL scheme on mobile/tablet, fallback to print dialog
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      if (isAndroid) {
+        window.location.href = 'rawbt:' + encodeURIComponent(receiptText);
+        showToast('ส่งคำสั่งพิมพ์ไปยังเครื่องพิมพ์ Bluetooth (RawBT) แล้ว');
+        return;
+      }
+
+      // On iPad/Desktop: trigger formatted thermal print dialog + notify clipboard copy
+      showToast('คัดลอกข้อความสลิปแล้ว & เปิดหน้าต่างสั่งพิมพ์ขนาด ' + printerConfig.paperSize);
+      setTimeout(() => {
+        window.print();
+      }, 250);
+    }
+
+    function printStandardBrowser() {
+      setReceiptPaperSize('a4');
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    function openReceiptModal(billId) {
+      const bill = appState.bills.find(b => b.id === billId);
+      if (!bill) return;
+      activeReceiptBill = bill;
+      updatePrinterStatusUI();
+      setReceiptPaperSize(printerConfig.paperSize);
+
+      const itemsHtml = (bill.items || []).map(item => {
+        const lineTotal = item.isFree ? 0 : (Number(item.price) * Number(item.qty));
+        return `
+          <div class="receipt-row">
+            <div style="flex:1; padding-right:8px;">
+              <div><strong>${escapeHtml(item.name)}</strong></div>
+              <div style="font-size:11.5px; color:#475569;">
+                ${item.qty} ${escapeHtml(item.unitLabel || '')} x ${item.isFree ? 'ฟรี' : '฿' + Number(item.price).toLocaleString()}
+              </div>
+              ${item.itemNote ? `<div style="font-size:11.5px; color:#0f766e;">* ${escapeHtml(item.itemNote)}</div>` : ''}
+            </div>
+            <div style="font-weight:700; white-space:nowrap;">
+              ${item.isFree ? 'ฟรี (฿0)' : '฿' + lineTotal.toLocaleString()}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const paper = document.getElementById('receiptPaperContent');
+      paper.innerHTML = `
+        <div class="receipt-header">
+          <div class="receipt-clinic-name">คลินิกสูตินรีเวชแพทย์รักชาย</div>
+          <div style="font-size:12px; color:#475569; margin-top:2px;">ใบเสร็จรับเงิน / รายการตรวจรักษาและยา</div>
+          ${bill.isVoided ? `<div style="margin-top:6px; padding:4px 8px; background:#ffe4e6; color:#e11d48; font-weight:800; border-radius:6px; font-size:12px;">*** บิลยกเลิก (${escapeHtml(bill.voidReason || 'คีย์บิลผิด')}) ***</div>` : ''}
+        </div>
+        <div class="receipt-meta"><span>เลขที่บิล:</span><strong>${escapeHtml(bill.billNo || bill.id)}</strong></div>
+        <div class="receipt-meta"><span>วันที่ / เวลา:</span><span>${escapeHtml(bill.date)} ${escapeHtml(bill.time)} น.</span></div>
+        <div class="receipt-meta"><span>คนไข้:</span><strong>${escapeHtml(bill.patientName)}</strong></div>
+        <div class="receipt-meta"><span>ชำระโดย:</span><span>${bill.method === 'cash' ? 'เงินสด' : 'โอนเงิน / PromptPay'}</span></div>
+
+        <div class="receipt-items">
+          ${itemsHtml}
+        </div>
+
+        ${Number(bill.discountAmount) > 0 ? `
+          <div class="receipt-meta"><span>รวมเงิน:</span><span>฿${Number(bill.subtotal || bill.total).toLocaleString()}</span></div>
+          <div class="receipt-meta" style="color:#e11d48;"><span>ส่วนลดท้ายบิล:</span><span>-฿${Number(bill.discountAmount).toLocaleString()}</span></div>
+        ` : ''}
+
+        <div class="receipt-total-row">
+          <span>ยอดชำระสุทธิ</span>
+          <span>฿${Number(bill.total).toLocaleString()}</span>
+        </div>
+
+        ${bill.note ? `<div style="margin-top:8px; font-size:12px; color:#334155; background:#f8fafc; padding:6px 8px; border-radius:6px;"><strong>หมายเหตุ:</strong> ${escapeHtml(bill.note)}</div>` : ''}
+
+        <div style="text-align:center; margin-top:14px; font-size:12px; color:#64748b;">
+          ขอบคุณที่ใช้บริการคลินิกสูตินรีเวชแพทย์รักชาย
+        </div>
+      `;
+
+      document.getElementById('receiptModal').classList.add('open');
+    }
+
+    function downloadReceiptImage() {
+      const b = activeReceiptBill;
+      if (!b) return;
+      const items = b.items || [];
+      const c = document.createElement('canvas');
+      c.width = 520;
+      c.height = 330 + (items.length * 46) + (b.note ? 36 : 0);
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(0, 0, c.width, 86);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('คลินิกสูตินรีเวชแพทย์รักชาย', c.width / 2, 42);
+      ctx.font = '14px sans-serif';
+      ctx.fillText('ใบเสร็จรับเงิน / รายการตรวจรักษาและยา', c.width / 2, 68);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#334155';
+      ctx.font = '14px sans-serif';
+      ctx.fillText(`เลขที่: ${b.billNo || b.id}   |   วันที่: ${b.date} ${b.time} น.`, 28, 118);
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(`คนไข้: ${b.patientName} (${b.method === 'cash' ? 'เงินสด' : 'โอนเงิน'})`, 28, 144);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(28, 160);
+      ctx.lineTo(c.width - 28, 160);
+      ctx.stroke();
+
+      let y = 188;
+      items.forEach(item => {
+        const lineTotal = item.isFree ? 0 : (Number(item.price) * Number(item.qty));
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(`${item.name} (${item.qty} ${item.unitLabel || ''})`, 28, y);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(item.isFree ? 'ฟรี (฿0)' : `฿${lineTotal.toLocaleString()}`, c.width - 28, y);
+
+        if (item.itemNote) {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0f766e';
+          ctx.font = '12px sans-serif';
+          ctx.fillText(`* ${item.itemNote}`, 36, y + 17);
+        }
+        y += 44;
+      });
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(c.width - 28, y);
+      ctx.stroke();
+      y += 30;
+
+      if (Number(b.discountAmount) > 0) {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#e11d48';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText('ส่วนลดท้ายบิล:', 28, y);
+        ctx.textAlign = 'right';
+        ctx.fillText(`-฿${Number(b.discountAmount).toLocaleString()}`, c.width - 28, y);
+        y += 28;
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('ยอดชำระสุทธิ:', 28, y);
+      ctx.textAlign = 'right';
+      ctx.fillText(`฿${Number(b.total).toLocaleString()}`, c.width - 28, y);
+
+      if (b.note) {
+        y += 28;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#475569';
+        ctx.font = '13px sans-serif';
+        ctx.fillText(`หมายเหตุ: ${b.note}`, 28, y);
+      }
+
+      c.toBlob(blob => {
+        if (blob) {
+          triggerDownload(blob, `Receipt_${b.patientName}_${b.date}.png`);
+          showToast('บันทึกรูปใบเสร็จเรียบร้อย พร้อมส่งให้ลูกค้าทาง LINE');
+        }
+      });
+    }
+
+    function openClearDataModal(mode) {
+      clearDataMode = mode;
+      document.getElementById('clearConfirmInput').value = '';
+      if (mode === 'sample') {
+        document.getElementById('clearModalTitle').textContent = '🧹 ล้างเฉพาะข้อมูลตัวอย่าง (เริ่มใช้งานจริง)';
+        document.getElementById('clearModalDesc').innerHTML =
+          'ระบบจะลบ <strong>บิลตัวอย่าง 12 เดือนในกราฟ</strong> และ <strong>คิวนัดตัวอย่าง</strong> ออกทั้งหมด (คงรายการยาและข้อมูลที่คุณเพิ่มเองไว้) เพื่อให้กราฟและยอดขายเริ่มนับจาก 0 ตามการใช้งานจริง';
+      } else {
+        document.getElementById('clearModalTitle').textContent = '🗑 ล้างข้อมูลทั้งหมดในเครื่อง (Factory Reset)';
+        document.getElementById('clearModalDesc').innerHTML =
+          'คำเตือน: ระบบจะลบ <strong>บิลทั้งหมด ประวัติคนไข้ และคิวนัดทั้งหมด</strong> ในเครื่องนี้ให้เป็นศูนย์ (เหลือเฉพาะรายการยาตั้งต้นในสต๊อก) กรุณาสำรองไฟล์ .JSON ก่อนหากต้องการเก็บข้อมูลเดิม';
+      }
+      document.getElementById('clearDataModal').classList.add('open');
+    }
+
+    function executeClearData() {
+      const confirmText = (document.getElementById('clearConfirmInput').value || '').trim();
+      if (confirmText !== 'ยืนยัน') {
+        showToast('กรุณาพิมพ์คำว่า "ยืนยัน" ให้ถูกต้องก่อนดำเนินการ');
+        return;
+      }
+
+      const today = getTodayStr();
+      if (clearDataMode === 'sample') {
+        appState.bills = appState.bills.filter(b => !b.isSample && !String(b.id).startsWith('b-1') && b.id !== 'b-today-1');
+        appState.appointments = appState.appointments.filter(a => !a.isSample && !['apt-1', 'apt-2', 'apt-3'].includes(a.id));
+        showToast('ล้างข้อมูลตัวอย่างทั้งหมดเรียบร้อย! กราฟและระบบพร้อมใช้งานจริงแล้ว');
+      } else {
+        appState.bills = [];
+        appState.appointments = [];
+        appState.cashDrawerByDate = {
+          [today]: { openingCash: 2000, actualCash: '' }
+        };
+        showToast('ล้างข้อมูลทั้งหมดในเครื่องเรียบร้อยแล้ว');
+      }
+
+      persistState(true);
+      closeModal('clearDataModal');
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/'/g, "\\'");
+    }
+
+    function renderAll() {
+      updateNetworkUI();
+      updateLowStockBadge();
+      renderCalendar();
+      renderBillingTab();
+      renderStockTable();
+      renderBackOffice();
+    }
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('tab-backoffice').classList.contains('active')) {
+        const y = Number(document.getElementById('reportYearSelect').value) || new Date().getFullYear();
+        drawMonthlyChart(y);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
